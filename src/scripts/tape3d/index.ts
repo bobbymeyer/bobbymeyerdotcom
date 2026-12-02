@@ -1,17 +1,18 @@
 /**
  * The rack in real 3D.
  *
- * The page keeps its HTML: the rack is still a grid of links, and CSS still
- * decides where everything is. This draws a model over it, read from where
- * each element is on screen every frame — the wooden organiser over
- * `.home-rack`, a cassette case behind every spine — and the HTML goes clear
- * on top, so a click, a tab, a filter and a screen reader all land on the same
- * things they always did. One CSS pixel is one unit at the screen's plane.
+ * The index is a room: a wall with the organiser hung on it, seen from ten
+ * feet back and off to one side, drawn into the `[data-room]` box with its
+ * own camera. Pointing at a case draws it out and names it; pressing it takes
+ * it down. The page keeps its HTML: the rack is still a list of links,
+ * clipped out of sight but there for the keyboard, the filter and a screen
+ * reader, and tabbing to one draws its case out the same way.
  *
- * Two layers. The rack is drawn behind the page; a case taken off the shelf
- * moves to a second canvas above a sheet of paper laid over everything else,
- * where it can be turned over and opened, and its J-card unfolds into the
- * project page.
+ * Two layers. The room is drawn on a canvas behind the page; a case taken
+ * down moves to a second canvas above a sheet of paper laid over everything
+ * else, arriving at the pixel it left, where it can be turned over and
+ * opened, and its J-card unfolds into the project page. The stage is drawn
+ * with one CSS pixel to one unit at the screen's plane.
  *
  * A project page holds one case, at the head of its rail, over the
  * `[data-project-case]` box: the same case, turned by hand and opened there.
@@ -26,13 +27,11 @@ import {
   CASE,
   buildCase,
   buildJCard,
-  buildRack,
-  buildRoom,
-  fit,
+  buildShelf,
+  SHELF,
   type CaseModel,
   type JCardModel,
-  type RackModel,
-  type RoomModel,
+  type ShelfModel,
 } from './models';
 import {
   backTexture,
@@ -164,23 +163,34 @@ interface Spine {
   el: HTMLElement;
   tape: Tape;
   model: CaseModel;
+  /** Its place on the shelf, in order among the spines the filter leaves. */
+  slot: number;
   pull: number;
   target: number;
   staged: boolean;
 }
 
+/**
+ * The index's room: a wall with the rack hung on it, seen from across the
+ * room. Its own scene and camera, drawn into the box of `[data-room]` on the
+ * page's canvas.
+ */
+interface Room {
+  el: HTMLElement;
+  caption: HTMLElement | null;
+  scene: THREE.Scene;
+  cam: THREE.PerspectiveCamera;
+  light: THREE.DirectionalLight;
+  shelf: ShelfModel;
+  wall: THREE.Mesh;
+  hover: Spine | null;
+  focus: Spine | null;
+}
+
 interface Page {
   body: HTMLElement;
-  rackEl: HTMLElement | null;
-  gridEl: HTMLElement | null;
-  rack: RackModel | null;
-  roomEl: HTMLElement | null;
-  floorEl: HTMLElement | null;
-  room: RoomModel | null;
+  room: Room | null;
   spines: Spine[];
-  rail: number;
-  cols: number[];
-  gap: number;
   held: Held | null;
   off: (() => void)[];
 }
@@ -204,12 +214,55 @@ const SHELVED = new THREE.Quaternion()
   .setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2)
   .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2));
 
-function measure(p: Page): void {
-  if (p.rackEl) p.rail = parseFloat(getComputedStyle(p.rackEl).paddingLeft) || 8;
-  if (p.gridEl) {
-    const cs = getComputedStyle(p.gridEl);
-    p.cols = cs.gridTemplateColumns.split(' ').map(parseFloat).filter((n) => !Number.isNaN(n));
-    p.gap = parseFloat(cs.columnGap) || 0;
+/** Where the rack hangs: its back's centre, against the wall, at eye level-ish. */
+const HANG = new THREE.Vector3(0, 1500, 0);
+/** Where the reader stands: ten feet back, off to the right, a head above it. */
+const EYE = { distance: 3050, yaw: THREE.MathUtils.degToRad(24), rise: 140 };
+
+function buildRoom(el: HTMLElement, cols: number, rows: number): Room {
+  const scene = new THREE.Scene();
+  scene.environment = A!.scene.environment;
+  scene.environmentIntensity = 0.2;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xcfd3d6, 1.15));
+  // A window to the upper left, in front of the wall.
+  const light = new THREE.DirectionalLight(0xffffff, 2.2);
+  light.position.set(HANG.x - 900, HANG.y + 1700, 2300);
+  light.target.position.copy(HANG);
+  light.castShadow = true;
+  light.shadow.mapSize.set(2048, 2048);
+  light.shadow.bias = -0.0003;
+  light.shadow.normalBias = 0.6;
+  light.shadow.radius = 5;
+  const sc = light.shadow.camera;
+  sc.left = sc.bottom = -700;
+  sc.right = sc.top = 700;
+  sc.near = 500;
+  sc.far = 6000;
+  scene.add(light, light.target);
+
+  const wallColor = getComputedStyle(el).getPropertyValue('--wall').trim() || '#e4e8ea';
+  const wall = new THREE.Mesh(
+    new THREE.PlaneGeometry(12000, 6000),
+    new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.95 }),
+  );
+  wall.position.set(0, 1500, 0);
+  wall.receiveShadow = true;
+  scene.add(wall);
+
+  const shelf = buildShelf(cols, rows);
+  shelf.group.position.copy(HANG);
+  scene.add(shelf.group);
+
+  const cam = new THREE.PerspectiveCamera(20, 1, 200, 20000);
+  return { el, caption: el.querySelector('[data-room-caption]'), scene, cam, light, shelf, wall, hover: null, focus: null };
+}
+
+/** Put every spine the filter leaves in the next slot, in order. */
+function reslot(p: Page): void {
+  let i = 0;
+  for (const s of p.spines) {
+    s.slot = s.el.closest('[hidden]') ? -1 : i++;
+    if (s.slot < 0) s.target = s.pull = 0;
   }
   invalidate();
 }
@@ -220,26 +273,12 @@ function buildPage(): void {
   if (page?.body === body) return;
   teardownPage();
 
-  const rackEl = document.querySelector<HTMLElement>('.home-rack');
+  const roomEl = document.querySelector<HTMLElement>('[data-room]');
   const gridEl = document.querySelector<HTMLElement>('[data-project-grid]');
   const caseEl = document.querySelector<HTMLElement>('[data-project-case]');
-  if (!rackEl && !caseEl) return;
+  if (!(roomEl && gridEl) && !caseEl) return;
 
-  const p: Page = {
-    body,
-    rackEl,
-    gridEl,
-    rack: null,
-    roomEl: document.querySelector<HTMLElement>('[data-room]'),
-    floorEl: document.querySelector<HTMLElement>('[data-room-floor]'),
-    room: null,
-    spines: [],
-    rail: 8,
-    cols: [],
-    gap: 0,
-    held: null,
-    off: [],
-  };
+  const p: Page = { body, room: null, spines: [], held: null, off: [] };
   page = p;
 
   const on = <K extends keyof HTMLElementEventMap>(
@@ -251,44 +290,68 @@ function buildPage(): void {
     p.off.push(() => el.removeEventListener(type, fn));
   };
 
-  if (p.roomEl && p.floorEl) {
-    const cs = getComputedStyle(p.roomEl);
-    p.room = buildRoom({
-      wall: cs.getPropertyValue('--wall').trim() || '#dfe5e8',
-      baseboard: cs.getPropertyValue('--baseboard').trim() || '#f4f6f7',
-    });
-    A.scene.add(p.room.group);
-  }
-
-  if (rackEl && gridEl) {
-    p.rack = buildRack();
-    A.scene.add(p.rack.group);
-    for (const el of gridEl.querySelectorAll<HTMLElement>('.home-item')) {
+  if (roomEl && gridEl) {
+    const items = [...gridEl.querySelectorAll<HTMLElement>('.home-item')];
+    // Two across and as many rows as it takes, and a row to spare: a small
+    // organiser, taller than it is wide once it has a dozen tapes in it.
+    const cols = 2;
+    const rows = Math.max(Math.ceil(items.length / cols) + 1, 6);
+    const room = buildRoom(roomEl, cols, rows);
+    p.room = room;
+    for (const el of items) {
       const tape = JSON.parse(el.dataset.tape ?? 'null') as Tape | null;
       if (!tape) continue;
       const model = buildCase(spineTexture(tape), tape);
-      A.scene.add(model.group);
-      const spine: Spine = { el, tape, model, pull: 0, target: 0, staged: false };
+      room.scene.add(model.group);
+      const spine: Spine = { el, tape, model, slot: -1, pull: 0, target: 0, staged: false };
       p.spines.push(spine);
-      // Pointing at a spine with a mouse, or tabbing to it, draws the case
-      // part way out. Not a finger: a tap has no leave, and the case would
-      // be left hanging out of the rack.
-      const out = (e?: Event) => {
-        if (e instanceof PointerEvent && e.pointerType !== 'mouse') return;
-        spine.target = CASE.W * 0.22;
-        invalidate();
-      };
-      const back = () => {
-        spine.target = 0;
-        invalidate();
-      };
-      on(el, 'pointerenter', out);
-      on(el, 'pointerleave', back);
-      on(el, 'focus', out);
-      on(el, 'blur', back);
+      // Tabbing to a spine's link draws its case part way out and names it.
+      on(el, 'focus', () => {
+        room.focus = spine;
+        point(room);
+      });
+      on(el, 'blur', () => {
+        if (room.focus === spine) room.focus = null;
+        point(room);
+      });
     }
-    // A press takes the case off the shelf, unless the reader asked for the
-    // link itself: a new tab, a new window.
+    reslot(p);
+
+    // Pointing at a case draws it part way out and names it; pressing it
+    // takes it down. Found by casting a ray into the room.
+    const ray = new THREE.Raycaster();
+    const under = (e: MouseEvent): Spine | null => {
+      const r = roomEl.getBoundingClientRect();
+      ray.setFromCamera(
+        new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1),
+        room.cam,
+      );
+      const live = p.spines.filter((s) => s.slot >= 0 && !s.staged);
+      const hit = ray.intersectObjects(live.map((s) => s.model.group), true)[0];
+      if (!hit) return null;
+      return live.find((s) => s.model.group === hit.object || s.model.group.getObjectById(hit.object.id)) ?? null;
+    };
+    on(roomEl, 'pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || stage) return;
+      const s = under(e);
+      if (s === room.hover) return;
+      room.hover = s;
+      roomEl.style.cursor = s ? 'pointer' : '';
+      point(room);
+    });
+    on(roomEl, 'pointerleave', () => {
+      room.hover = null;
+      roomEl.style.cursor = '';
+      point(room);
+    });
+    on(roomEl, 'click', (e) => {
+      if ((e.target as Element).closest('.home-item')) return;
+      const s = under(e);
+      if (s) void pick(s);
+    });
+
+    // A spine's link, pressed from the keyboard, takes its case down too,
+    // unless the reader asked for the link itself: a new tab, a new window.
     on(gridEl, 'click', (event) => {
       const item = (event.target as Element).closest<HTMLElement>('.home-item');
       if (!item || event.defaultPrevented) return;
@@ -298,21 +361,27 @@ function buildPage(): void {
       event.preventDefault();
       void pick(spine);
     });
-    const hidden = new MutationObserver(() => measure(p));
+    const hidden = new MutationObserver(() => reslot(p));
     hidden.observe(gridEl, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
     p.off.push(() => hidden.disconnect());
   }
 
   if (caseEl) p.held = holdCase(caseEl, on);
 
-  const ro = new ResizeObserver(() => measure(p));
+  const ro = new ResizeObserver(invalidate);
   ro.observe(document.body);
-  if (rackEl) ro.observe(rackEl);
-  if (p.roomEl) ro.observe(p.roomEl);
+  if (roomEl) ro.observe(roomEl);
   p.off.push(() => ro.disconnect());
-  measure(p);
 
   document.documentElement.classList.add('tape3d');
+  invalidate();
+}
+
+/** The case pointed at, or tabbed to, comes part way out, and is named. */
+function point(room: Room): void {
+  const lit = room.hover ?? room.focus;
+  for (const s of page?.spines ?? []) s.target = s === lit ? CASE.W * 0.3 : 0;
+  if (room.caption) room.caption.textContent = lit ? lit.tape.title : '';
   invalidate();
 }
 
@@ -322,13 +391,11 @@ function teardownPage(): void {
     s.model.group.removeFromParent();
     s.model.dispose();
   }
-  if (page.rack) {
-    page.rack.group.removeFromParent();
-    page.rack.dispose();
-  }
   if (page.room) {
-    page.room.group.removeFromParent();
-    page.room.dispose();
+    page.room.shelf.dispose();
+    page.room.wall.geometry.dispose();
+    (page.room.wall.material as THREE.Material).dispose();
+    page.room.light.dispose();
   }
   if (page.held) {
     page.held.model.group.removeFromParent();
@@ -450,114 +517,85 @@ function syncHeld(p: Page): void {
   held.shadow.scale.set(box.width * 1.6, box.height * 1.4, 1);
 }
 
-function syncRack(p: Page): boolean {
-  const { rackEl, gridEl, rack } = p;
-  if (!rackEl || !gridEl || !rack) return false;
-  const r = rackEl.getBoundingClientRect();
-  const near = r.bottom > -300 && r.top < vh + 300;
-  rack.group.visible = near;
-  let moving = false;
-  let depth = 0;
+/**
+ * The room, each frame: the camera framed on the rack for the box it is drawn
+ * in, and each case in its slot, drawn out as far as it has got. Returns
+ * whether anything is still moving.
+ */
+function syncRoom(p: Page): boolean {
+  const room = p.room;
+  if (!room) return false;
+  const r = room.el.getBoundingClientRect();
+  if (r.width === 0 || r.bottom < 0 || r.top > vh) return false;
 
+  // Ten feet back and off to one side, the lens long enough that the rack
+  // fills about half the box across, or most of it on a narrow one.
+  const { cam, shelf } = room;
+  const aspect = r.width / r.height;
+  const across = aspect > 1 ? 0.52 : 0.84;
+  const half = Math.max(shelf.height / 2 / 0.62, shelf.width / 2 / across / aspect);
+  cam.aspect = aspect;
+  cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(half / EYE.distance));
+  const target = HANG.clone().add(new THREE.Vector3(0, 0, SHELF.DEPTH / 2));
+  cam.position.set(
+    target.x + Math.sin(EYE.yaw) * EYE.distance,
+    target.y + EYE.rise,
+    target.z + Math.cos(EYE.yaw) * EYE.distance,
+  );
+  cam.lookAt(target);
+  cam.updateProjectionMatrix();
+
+  let moving = false;
   for (const s of p.spines) {
     if (s.staged) continue;
-    const box = s.el.getBoundingClientRect();
     const g = s.model.group;
-    if (!near || box.width === 0) {
-      g.visible = false;
-      continue;
-    }
-    g.visible = true;
-    const k = box.width / CASE.H;
-    depth = Math.max(depth, CASE.W * k);
+    g.visible = s.slot >= 0;
+    if (!g.visible) continue;
     const d = s.target - s.pull;
     if (Math.abs(d) > 0.05) {
-      s.pull += d * 0.22;
+      s.pull += d * 0.2;
       moving = true;
     } else s.pull = s.target;
-    g.position.set(X(box.left + box.width / 2), Y(box.top + box.height / 2), -(CASE.W * k) / 2 + s.pull * k);
+    g.position.copy(shelf.slot(s.slot)).add(HANG);
+    g.position.z += s.pull;
     g.quaternion.copy(SHELVED);
-    g.scale.setScalar(k);
+    g.scale.setScalar(1);
   }
-  if (!near) return moving;
-
-  const D = depth || 80;
-  const cx = X(r.left + r.width / 2);
-  const cy = Y(r.top + r.height / 2);
-  const rail = p.rail;
-  // The back of the box, behind the deepest case.
-  fit(rack.back, cx, cy, r.width - 2, r.height - 2, -D, 8);
-  // The frame, standing a little proud of the spines.
-  const [top, bottom, left, right] = rack.boards;
-  fit(top, cx, Y(r.top + rail / 2), r.width, rail, 4, D + 12);
-  fit(bottom, cx, Y(r.bottom - rail / 2), r.width, rail, 4, D + 12);
-  fit(left, X(r.left + rail / 2), cy, rail, r.height, 4, D + 12);
-  fit(right, X(r.right - rail / 2), cy, rail, r.height, 4, D + 12);
-
-  // A divider in every column gap, read off the grid's own tracks.
-  const g = gridEl.getBoundingClientRect();
-  let x = g.left;
-  let used = 0;
-  for (let i = 0; i < p.cols.length - 1; i += 1) {
-    x += p.cols[i];
-    if (p.gap > 0) {
-      fit(rack.divider(used), X(x + p.gap / 2), Y(g.top + g.height / 2), p.gap, g.height, 2, D + 10);
-      rack.dividers[used].visible = true;
-      used += 1;
-    }
-    x += p.gap;
-  }
-  for (let i = used; i < rack.dividers.length; i += 1) rack.dividers[i].visible = false;
-  syncRoom(p, -D - 8);
   return moving;
 }
 
-/** A page point pushed back to depth `z`, still on the same pixel. */
-function back(px: number, py: number, z: number): [number, number] {
-  const s = (camera.position.z - z) / camera.position.z;
-  return [X(px) * s, Y(py) * s];
+/** Draw the room into its box on the page's canvas. */
+function drawRoom(room: Room): void {
+  const r = room.el.getBoundingClientRect();
+  if (r.width === 0 || r.bottom < 0 || r.top > vh) return;
+  const gl = A!.renderer;
+  const y = vh - r.bottom;
+  gl.setViewport(r.left, y, r.width, r.height);
+  gl.setScissor(r.left, y, r.width, r.height);
+  gl.setScissorTest(true);
+  gl.render(room.scene, room.cam);
+  gl.setScissorTest(false);
+  gl.setViewport(0, 0, vw, vh);
 }
 
 /**
- * The room, over its boxes. The wall stands flush behind the rack; its edges
- * are pushed back with it, so it still covers exactly the band of the page it
- * paints. The floor runs from the foot of the wall out to the page itself,
- * its front edge on the band's bottom: a plane that tilts as the page
- * scrolls, which is what a floor seen from a moving eye does.
+ * Where something in the room appears on the page, as a pose on the stage:
+ * the same pixel, the same apparent size, and turned as the reader sees it.
  */
-function syncRoom(p: Page, wallZ: number): void {
-  const { roomEl, floorEl, room } = p;
-  if (!roomEl || !floorEl || !room) return;
-  const r = roomEl.getBoundingClientRect();
-  const f = floorEl.getBoundingClientRect();
-  const near = r.bottom > -300 && r.top < vh + 300;
-  room.group.visible = near;
-  if (!near) return;
-  // A little past the window's sides, so no edge shows as the page turns.
-  const left = r.left - 40;
-  const right = r.right + 40;
-
-  const [wl, wt] = back(left, r.top, wallZ);
-  const [wr, wb] = back(right, f.top, wallZ);
-  room.wall.position.set((wl + wr) / 2, (wt + wb) / 2, wallZ);
-  room.wall.scale.set(wr - wl, wt - wb, 1);
-
-  // The baseboard along the join, standing out of the wall.
-  const s = (camera.position.z - wallZ) / camera.position.z;
-  const bh = 16 * s;
-  fit(room.baseboard, (wl + wr) / 2, wb + bh / 2, wr - wl, bh, wallZ + 10, 10);
-
-  const pos = room.floor.geometry.getAttribute('position') as THREE.BufferAttribute;
-  pos.setXYZ(0, wl, wb, wallZ);
-  pos.setXYZ(1, wr, wb, wallZ);
-  pos.setXYZ(2, X(left), Y(f.bottom), 0);
-  pos.setXYZ(3, X(right), Y(f.bottom), 0);
-  pos.needsUpdate = true;
-  room.floor.geometry.computeVertexNormals();
-  room.floor.geometry.computeBoundingSphere();
-  // A board about a thousand pixels long, whatever the window.
-  const map = (room.floor.material as THREE.MeshStandardMaterial).map!;
-  map.repeat.set((right - left) / 1000, 1);
+function roomToStage(room: Room, pos: THREE.Vector3, quat: THREE.Quaternion, scale: number) {
+  const r = room.el.getBoundingClientRect();
+  const ndc = pos.clone().project(room.cam);
+  const depth = -pos.clone().applyMatrix4(room.cam.matrixWorldInverse).z;
+  const perUnit = r.height / (2 * depth * Math.tan(THREE.MathUtils.degToRad(room.cam.fov / 2)));
+  return {
+    pos: new THREE.Vector3(
+      X(r.left + ((ndc.x + 1) / 2) * r.width),
+      Y(r.top + ((1 - ndc.y) / 2) * r.height),
+      0,
+    ),
+    quat: room.cam.quaternion.clone().invert().multiply(quat),
+    k: scale * perUnit,
+  };
 }
 
 function loop(): void {
@@ -569,11 +607,12 @@ function loop(): void {
 
   let moving = false;
   if (page) {
-    moving = syncRack(page);
+    moving = syncRoom(page);
     syncHeld(page);
   }
   busyFrames = moving ? 2 : Math.max(0, busyFrames - 1);
   A.renderer.render(A.scene, camera);
+  if (page?.room) drawRoom(page.room);
   if (stage || stageDirty) {
     B.renderer.render(B.scene, camera);
     stageDirty = false;
@@ -605,13 +644,11 @@ function stagePose() {
   return { pos: new THREE.Vector3(0, vh * 0.05, 140), k };
 }
 
+/** Where a case on the shelf appears, as a pose on the stage. */
 function shelfPose(spine: Spine) {
-  const box = spine.el.getBoundingClientRect();
-  const k = box.width / CASE.H;
-  return {
-    pos: new THREE.Vector3(X(box.left + box.width / 2), Y(box.top + box.height / 2), -(CASE.W * k) / 2),
-    k,
-  };
+  const room = page!.room!;
+  const pos = room.shelf.slot(Math.max(spine.slot, 0)).add(HANG);
+  return roomToStage(room, pos, SHELVED, 1);
 }
 
 /** Move an object to a pose, from wherever it is now. */
@@ -670,9 +707,20 @@ async function pick(spine: Spine): Promise<void> {
   requestAnimationFrame(() => veil.classList.add('is-on'));
   setInert(true);
 
+  // Off the shelf and onto the stage, at the same pixel and size it had in
+  // the room, so the move between the two scenes does not show.
   spine.staged = true;
-  spine.model.group.updateMatrixWorld(true);
-  B.scene.attach(spine.model.group);
+  const g = spine.model.group;
+  const from = roomToStage(page!.room!, g.position.clone(), g.quaternion.clone(), g.scale.x);
+  B.scene.add(g);
+  g.position.copy(from.pos);
+  g.quaternion.copy(from.quat);
+  g.scale.setScalar(from.k);
+  if (page?.room) {
+    page.room.hover = page.room.focus = null;
+    page.room.el.style.cursor = '';
+    point(page.room);
+  }
   const { pos, k } = stagePose();
   catcher.position.z = pos.z - 100;
   await travel(spine.model.group, { pos, quat: new THREE.Quaternion().setFromEuler(REST), k }, 800, ease.out, 120);
@@ -691,9 +739,9 @@ async function putBack(): Promise<void> {
   s.busy = true;
   s.veil.classList.remove('is-on');
   s.ui.classList.add('is-leaving');
-  const { pos, k } = shelfPose(s.spine);
-  await travel(s.spine.model.group, { pos, quat: SHELVED, k }, 600, ease.inOut, 80);
-  A.scene.attach(s.spine.model.group);
+  const home = shelfPose(s.spine);
+  await travel(s.spine.model.group, home, 600, ease.inOut, 80);
+  page?.room?.scene.add(s.spine.model.group);
   s.spine.staged = false;
   closeStage();
   s.spine.el.focus({ preventScroll: true });
@@ -861,7 +909,7 @@ let listening = false;
  * and the page stays as its flat CSS.
  */
 export async function initTape3d(): Promise<boolean> {
-  if (!document.querySelector('.home-rack, [data-project-case]')) return false;
+  if (!document.querySelector('[data-room], [data-project-case]')) return false;
   if (!ensureLayers()) return false;
   await fontsReady();
   buildPage();
@@ -884,9 +932,10 @@ export async function initTape3d(): Promise<boolean> {
       wireStage();
       if (page && A) {
         if (innerWidth !== vw || innerHeight !== vh) resize(innerWidth, innerHeight);
-        syncRack(page);
+        syncRoom(page);
         syncHeld(page);
         A.renderer.render(A.scene, camera);
+        if (page.room) drawRoom(page.room);
       }
     });
   }

@@ -18,6 +18,8 @@ export interface Tape {
   tags: string[];
   date: string;
   interactive: boolean;
+  /** Only the index's spines carry it, for the badge. */
+  featured?: boolean;
 }
 
 const FONT = 'Archivo, sans-serif';
@@ -82,9 +84,58 @@ export function spineTexture(t: Tape): THREE.CanvasTexture {
   ctx.fillStyle = t.ink;
   ctx.font = `600 84px ${FONT}`;
   ctx.textBaseline = 'middle';
-  // Room at the right end for the badge the HTML lays over it.
-  ctx.fillText(fitText(ctx, t.title, c.width - 44 - 200), 40, c.height / 2 + 5);
+  const badge = t.interactive || t.featured;
+  ctx.fillText(fitText(ctx, t.title, c.width - 80 - (badge ? 140 : 0)), 40, c.height / 2 + 5);
+  if (badge) drawBadge(ctx, c.width - 40 - 52, c.height / 2, 52, t);
   return texture(c);
+}
+
+const INK = { c: '#00aeef', m: '#ec008c', y: '#fff200' };
+
+function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i += 1) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const d = i % 2 ? r * 0.45 : r;
+    ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+/**
+ * The index's legend, printed on the spine as the HTML badge sets it: a white
+ * disc, and in it the three plates for "runs in the browser" — as a star if it
+ * is featured too — or a magenta star for featured alone.
+ */
+function drawBadge(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, t: Tape): void {
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  if (!t.interactive) {
+    ctx.fillStyle = INK.m;
+    star(ctx, x, y, r * 0.72);
+    return;
+  }
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  const o = r * 0.16;
+  const plates: [string, number, number][] = [
+    [INK.c, 0, -o],
+    [INK.m, o * 0.87, o * 0.5],
+    [INK.y, -o * 0.87, o * 0.5],
+  ];
+  for (const [ink, dx, dy] of plates) {
+    ctx.fillStyle = ink;
+    if (t.featured) star(ctx, x + dx, y + dy, r * 0.6);
+    else {
+      ctx.beginPath();
+      ctx.arc(x + dx, y + dy, r * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 
 /**
@@ -262,41 +313,4 @@ export function woodTexture(base: string, seed = 1): THREE.CanvasTexture {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   woods.set(key, t);
   return t;
-}
-
-let floor: THREE.CanvasTexture | null = null;
-
-/**
- * Floorboards, laid along the wall: four boards deep, each its own tone,
- * grain along its length and a butt joint somewhere in it, staggered board to
- * board. Repeats along the wall.
- */
-export function floorTexture(): THREE.CanvasTexture {
-  if (floor) return floor;
-  const [c, ctx] = canvas(1024, 512);
-  let s = 7 * 9301;
-  const rand = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
-  const tones = ['#8a5a34', '#7f5230', '#94623a', '#845733'];
-  const bh = c.height / 4;
-  for (let i = 0; i < 4; i += 1) {
-    const y = i * bh;
-    ctx.fillStyle = tones[i];
-    ctx.fillRect(0, y, c.width, bh);
-    for (let j = 0; j < 30; j += 1) {
-      const gy = y + rand() * bh;
-      ctx.strokeStyle = rand() > 0.5 ? 'rgba(0,0,0,0.10)' : 'rgba(255,235,210,0.08)';
-      ctx.lineWidth = 1 + rand() * 3;
-      ctx.beginPath();
-      ctx.moveTo(0, gy);
-      for (let x = 0; x <= c.width; x += 64) ctx.lineTo(x, gy + Math.sin(x / 90 + j) * 2 * rand());
-      ctx.stroke();
-    }
-    // The seam along its edge and a joint across it.
-    ctx.fillStyle = 'rgba(30,15,5,0.5)';
-    ctx.fillRect(0, y, c.width, 3);
-    ctx.fillRect(((i * 0.37 + 0.2) % 1) * c.width, y, 3, bh);
-  }
-  floor = texture(c);
-  floor.wrapS = floor.wrapT = THREE.RepeatWrapping;
-  return floor;
 }

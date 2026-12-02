@@ -9,7 +9,7 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { floorTexture, labelTexture, reelTexture, woodTexture } from './textures';
+import { labelTexture, reelTexture, woodTexture } from './textures';
 
 /** A Norelco case, upright: 70 wide, 110 tall, 17 deep. */
 export const CASE = { W: 70, H: 110, D: 17, LID: 3 } as const;
@@ -246,99 +246,75 @@ export function buildJCard(cover: THREE.Texture, inlay: THREE.Texture): JCardMod
   };
 }
 
-/** A unit box, stretched over a rectangle of the page. */
-const unitBox = new THREE.BoxGeometry(1, 1, 1);
-
 // ——— The rack ———
 
-export interface RackModel {
+/**
+ * A wall-hung organiser, like the ones sold for the purpose: a box of boards
+ * with the cases lying on their sides in it, spines out, columns parted by
+ * slats and every row on its own thin shelf. Millimetres, sized to the
+ * collection; its origin is the middle of its back, against the wall.
+ */
+export const SHELF = { SLOT_W: 112, SLOT_H: 19, SLAT: 6, FRAME: 16, DEPTH: 80, BACK: 5, PLATE: 1.2 } as const;
+
+export interface ShelfModel {
   group: THREE.Group;
-  back: THREE.Mesh;
-  boards: THREE.Mesh[];
-  dividers: THREE.Mesh[];
-  divider(i: number): THREE.Mesh;
+  width: number;
+  height: number;
+  /** Where the case in slot `i` sits, in the shelf's own space: its centre. */
+  slot(i: number): THREE.Vector3;
   dispose(): void;
 }
 
-export function buildRack(): RackModel {
+export function buildShelf(cols: number, rows: number): ShelfModel {
+  const { SLOT_W, SLOT_H, SLAT, FRAME, DEPTH, BACK, PLATE } = SHELF;
+  const width = FRAME * 2 + cols * SLOT_W + (cols - 1) * SLAT;
+  const height = FRAME * 2 + rows * SLOT_H;
+  const innerW = width - FRAME * 2;
+  const innerH = height - FRAME * 2;
   const group = new THREE.Group();
-  const light = new THREE.MeshStandardMaterial({ map: woodTexture('#a8723f', 1), roughness: 0.62 });
-  const dark = new THREE.MeshStandardMaterial({ map: woodTexture('#5e3a1e', 2), roughness: 0.75 });
-  const back = new THREE.Mesh(unitBox, dark);
-  const boards = Array.from({ length: 4 }, () => new THREE.Mesh(unitBox, light));
-  group.add(back, ...boards);
-  const dividers: THREE.Mesh[] = [];
-  shade(group);
+  const frame = new THREE.MeshStandardMaterial({ map: woodTexture('#b0753f', 1), roughness: 0.6 });
+  const inside = new THREE.MeshStandardMaterial({ map: woodTexture('#94602f', 2), roughness: 0.7 });
+  const geos: THREE.BufferGeometry[] = [];
+  const board = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) => {
+    const geo = new THREE.BoxGeometry(w, h, d);
+    geos.push(geo);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = m.receiveShadow = true;
+    group.add(m);
+  };
+  // The box: top and bottom run the full width, the sides between them.
+  board(width, FRAME, DEPTH, 0, height / 2 - FRAME / 2, DEPTH / 2, frame);
+  board(width, FRAME, DEPTH, 0, -height / 2 + FRAME / 2, DEPTH / 2, frame);
+  board(FRAME, innerH, DEPTH, -width / 2 + FRAME / 2, 0, DEPTH / 2, frame);
+  board(FRAME, innerH, DEPTH, width / 2 - FRAME / 2, 0, DEPTH / 2, frame);
+  board(innerW, innerH, BACK, 0, 0, BACK / 2, inside);
+  const inner = DEPTH - BACK;
+  for (let c = 1; c < cols; c += 1) {
+    const x = -width / 2 + FRAME + c * SLOT_W + (c - 1) * SLAT + SLAT / 2;
+    board(SLAT, innerH, inner - 2, x, 0, BACK + (inner - 2) / 2, frame);
+  }
+  for (let r = 1; r < rows; r += 1) {
+    const y = height / 2 - FRAME - r * SLOT_H;
+    board(innerW, PLATE, inner - 6, 0, y, BACK + (inner - 6) / 2, inside);
+  }
   return {
     group,
-    back,
-    boards,
-    dividers,
-    divider(i) {
-      while (dividers.length <= i) {
-        const d = new THREE.Mesh(unitBox, light);
-        d.castShadow = d.receiveShadow = true;
-        dividers.push(d);
-        group.add(d);
-      }
-      return dividers[i];
+    width,
+    height,
+    slot(i) {
+      const c = i % cols;
+      const r = Math.floor(i / cols);
+      return new THREE.Vector3(
+        -width / 2 + FRAME + c * (SLOT_W + SLAT) + SLOT_W / 2,
+        height / 2 - FRAME - r * SLOT_H - SLOT_H + PLATE / 2 + CASE.D / 2 + 0.3,
+        DEPTH - 3 - CASE.W / 2,
+      );
     },
     dispose() {
-      light.dispose();
-      dark.dispose();
+      geos.forEach((g) => g.dispose());
+      frame.dispose();
+      inside.dispose();
     },
   };
-}
-
-// ——— The room ———
-
-export interface RoomModel {
-  group: THREE.Group;
-  /** A unit plane, stretched over the wall's rectangle. */
-  wall: THREE.Mesh;
-  baseboard: THREE.Mesh;
-  /** Four corners, set each frame: back two on the wall, front two at the page. */
-  floor: THREE.Mesh;
-  dispose(): void;
-}
-
-export function buildRoom(colors: { wall: string; baseboard: string }): RoomModel {
-  const group = new THREE.Group();
-  const wallMat = new THREE.MeshStandardMaterial({ color: colors.wall, roughness: 0.95 });
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), wallMat);
-  wall.receiveShadow = true;
-
-  const boardMat = new THREE.MeshStandardMaterial({ color: colors.baseboard, roughness: 0.5 });
-  const baseboard = new THREE.Mesh(unitBox, boardMat);
-  baseboard.castShadow = baseboard.receiveShadow = true;
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
-  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 1, 1, 1, 0, 0, 1, 0]), 2));
-  geo.setIndex([0, 2, 1, 2, 3, 1]);
-  const floorMat = new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.55 });
-  const floor = new THREE.Mesh(geo, floorMat);
-  floor.receiveShadow = true;
-  floor.frustumCulled = false;
-
-  group.add(wall, baseboard, floor);
-  return {
-    group,
-    wall,
-    baseboard,
-    floor,
-    dispose() {
-      wall.geometry.dispose();
-      geo.dispose();
-      wallMat.dispose();
-      boardMat.dispose();
-      floorMat.dispose();
-    },
-  };
-}
-
-/** Stretch a unit box over a page rectangle, its front face at `front`. */
-export function fit(mesh: THREE.Mesh, x: number, y: number, w: number, h: number, front: number, depth: number): void {
-  mesh.position.set(x, y, front - depth / 2);
-  mesh.scale.set(Math.max(w, 0.001), Math.max(h, 0.001), depth);
 }

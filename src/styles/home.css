@@ -433,10 +433,42 @@
   background: var(--floor-wood);
 }
 
-.tape3d .home-room,
-.tape3d .home-floor {
+/*
+ * In 3D the room is a window onto the scene, as tall as most of the screen,
+ * and the scene is drawn into it from behind. The links stay in it, clipped
+ * to nothing but still there for the keyboard and a screen reader; the case
+ * one of them is on comes out of the rack and the caption names it.
+ */
+.tape3d .home-room {
+  height: clamp(22rem, 70vh, 46rem);
+  padding: 0;
   background: transparent;
-  border-color: transparent;
+}
+
+.tape3d .home-floor {
+  display: none;
+}
+
+.tape3d .home-rack {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.home-room-caption {
+  display: none;
+}
+
+.tape3d .home-room-caption {
+  display: block;
+  position: absolute;
+  top: var(--page-gap);
+  left: var(--page-inline);
+  margin: 0;
+  font-weight: 600;
 }
 
 .home-rack {
@@ -1170,28 +1202,5 @@
   .home-filter-state-tag,
   .home-filter[data-dismissing] > .home-filter-panel {
     transition: none;
-  }
-}
-
-/* Under the 3D: the rack and its spines are drawn by `src/scripts/tape3d`,
-   so the HTML gives up its wood and its colour and keeps the parts that are
-   for pressing and reading — the links, the focus ring, the badge. The name
-   goes to the 3D print on the spine; it stays in the link for a screen
-   reader. */
-.tape3d .home-rack,
-.tape3d .home-item,
-.tape3d .home-item[data-out] {
-  background: transparent;
-  border-color: transparent;
-}
-
-.tape3d .home-item-title {
-  color: transparent;
-}
-
-/* The case comes out of the slot in 3D; the HTML spine stays put. */
-@media (hover: hover) {
-  .tape3d .home-item:hover {
-    translate: none;
   }
 }

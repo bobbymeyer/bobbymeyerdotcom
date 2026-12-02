@@ -219,8 +219,9 @@ function splitMark(title: string): { mark: string | null; name: string } {
     */}
     {/*
       The room the rack hangs in: a wall the width of the window and a floor
-      at its foot. Painted flat here; with WebGL, `src/scripts/tape3d` builds
-      it in 3D over these same boxes, and the rack throws its shadow on it.
+      at its foot, painted flat. With WebGL, `src/scripts/tape3d` draws the
+      room in 3D instead, seen from ten feet back and off to one side, and the
+      links below stay as what the keyboard and a screen reader use.
     */}
     <div class="home-room" data-room>
       <div class="home-rack">
@@ -240,6 +241,7 @@ function splitMark(title: string): { mark: string | null; name: string } {
               tags: subjects,
               date: formatPostDate(project.updated),
               interactive: project.interactive,
+              featured: Boolean(project.featured),
             };
             return (
               <a
@@ -298,7 +300,8 @@ function splitMark(title: string): { mark: string | null; name: string } {
           })}
         </div>
       </div>
-      <div class="home-floor" data-room-floor aria-hidden="true"></div>
+      <div class="home-floor" aria-hidden="true"></div>
+      <p class="home-room-caption" data-room-caption aria-hidden="true"></p>
     </div>
   </main>
   <TapeStage slot="end" />
