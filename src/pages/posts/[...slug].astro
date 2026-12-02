@@ -141,7 +141,10 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
 
 <script>
   import { initTapeDeck } from '@/scripts/tape-deck';
-  document.addEventListener('astro:page-load', initTapeDeck);
+  document.addEventListener('astro:page-load', () => {
+    initTapeDeck();
+    void import('@/scripts/tape3d').then((m) => m.initTape3d());
+  });
 </script>
 
 <script>

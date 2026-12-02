@@ -476,7 +476,9 @@
   align-items: center;
   gap: calc(var(--page-gap) / 2);
   min-width: 0;
-  height: 2.6rem;
+  /* The real proportion, 110 by 17, so the case drawn behind it in 3D is
+     the shape of the slot it sits in. */
+  aspect-ratio: 110 / 17;
   padding: 0 calc(var(--page-gap) * 0.6);
   border-block: 3px solid rgba(255, 255, 255, 0.55);
   background: var(--post-color);
@@ -1161,5 +1163,28 @@
   .home-filter-state-tag,
   .home-filter[data-dismissing] > .home-filter-panel {
     transition: none;
+  }
+}
+
+/* Under the 3D: the rack and its spines are drawn by `src/scripts/tape3d`,
+   so the HTML gives up its wood and its colour and keeps the parts that are
+   for pressing and reading — the links, the focus ring, the badge. The name
+   goes to the 3D print on the spine; it stays in the link for a screen
+   reader. */
+.tape3d .home-rack,
+.tape3d .home-item,
+.tape3d .home-item[data-out] {
+  background: transparent;
+  border-color: transparent;
+}
+
+.tape3d .home-item-title {
+  color: transparent;
+}
+
+/* The case comes out of the slot in 3D; the HTML spine stays put. */
+@media (hover: hover) {
+  .tape3d .home-item:hover {
+    translate: none;
   }
 }

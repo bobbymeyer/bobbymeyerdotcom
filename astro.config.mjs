@@ -20,6 +20,11 @@ export default defineConfig({
     enabled: false,
   },
   vite: {
+    build: {
+      // three.js is one chunk of about 580kB, fetched on its own after the
+      // page is up (see src/scripts/tape3d). Splitting it buys nothing.
+      chunkSizeWarningLimit: 700,
+    },
     server: {
       watch: { usePolling: true },
     },

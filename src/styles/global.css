@@ -837,3 +837,38 @@ sup {
     transition: none;
   }
 }
+
+/*
+ * The 3D layers — see `src/scripts/tape3d`. The page canvas sits under the
+ * page's content and over its ground, so the rack and the deck are drawn
+ * where their HTML is and the HTML lies clear on top. The stage canvas sits
+ * between the stage's veil and its controls, and draws only while a case is
+ * out.
+ */
+/* No box of its own: body is a grid, and as a box this would take a row. As
+   `contents` it is also no stacking context, so the canvases' z-indexes are
+   the page's. */
+.tape3d-layer {
+  display: contents;
+}
+
+.tape3d-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tape3d-canvas--page {
+  z-index: -1;
+}
+
+.tape3d-canvas--stage {
+  z-index: 41;
+  visibility: hidden;
+}
+
+.tape3d-staged .tape3d-canvas--stage {
+  visibility: visible;
+}

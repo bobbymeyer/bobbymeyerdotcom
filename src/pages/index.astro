@@ -300,8 +300,8 @@ function splitMark(title: string): { mark: string | null; name: string } {
       </div>
     </div>
 
-    <TapeStage />
   </main>
+  <TapeStage slot="end" />
 </Base>
 
 <script>
@@ -312,10 +312,11 @@ function splitMark(title: string): { mark: string | null; name: string } {
 
 <script>
   import { initTapeDeck } from '@/scripts/tape-deck';
-  import { initTapeRack } from '@/scripts/tape-rack';
+  // The 3D is fetched after the page is up, not in front of it: three.js is
+  // the heaviest thing on the site, and the rack works as links without it.
   document.addEventListener('astro:page-load', () => {
     initTapeDeck();
-    initTapeRack();
+    void import('@/scripts/tape3d').then((m) => m.initTape3d());
   });
 </script>
 
