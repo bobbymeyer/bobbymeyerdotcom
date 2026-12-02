@@ -27,10 +27,12 @@ import {
   buildCase,
   buildJCard,
   buildRack,
+  buildRoom,
   fit,
   type CaseModel,
   type JCardModel,
   type RackModel,
+  type RoomModel,
 } from './models';
 import {
   backTexture,
@@ -172,6 +174,9 @@ interface Page {
   rackEl: HTMLElement | null;
   gridEl: HTMLElement | null;
   rack: RackModel | null;
+  roomEl: HTMLElement | null;
+  floorEl: HTMLElement | null;
+  room: RoomModel | null;
   spines: Spine[];
   rail: number;
   cols: number[];
@@ -225,6 +230,9 @@ function buildPage(): void {
     rackEl,
     gridEl,
     rack: null,
+    roomEl: document.querySelector<HTMLElement>('[data-room]'),
+    floorEl: document.querySelector<HTMLElement>('[data-room-floor]'),
+    room: null,
     spines: [],
     rail: 8,
     cols: [],
@@ -242,6 +250,15 @@ function buildPage(): void {
     el.addEventListener(type, fn);
     p.off.push(() => el.removeEventListener(type, fn));
   };
+
+  if (p.roomEl && p.floorEl) {
+    const cs = getComputedStyle(p.roomEl);
+    p.room = buildRoom({
+      wall: cs.getPropertyValue('--wall').trim() || '#dfe5e8',
+      baseboard: cs.getPropertyValue('--baseboard').trim() || '#f4f6f7',
+    });
+    A.scene.add(p.room.group);
+  }
 
   if (rackEl && gridEl) {
     p.rack = buildRack();
@@ -291,6 +308,7 @@ function buildPage(): void {
   const ro = new ResizeObserver(() => measure(p));
   ro.observe(document.body);
   if (rackEl) ro.observe(rackEl);
+  if (p.roomEl) ro.observe(p.roomEl);
   p.off.push(() => ro.disconnect());
   measure(p);
 
@@ -307,6 +325,10 @@ function teardownPage(): void {
   if (page.rack) {
     page.rack.group.removeFromParent();
     page.rack.dispose();
+  }
+  if (page.room) {
+    page.room.group.removeFromParent();
+    page.room.dispose();
   }
   if (page.held) {
     page.held.model.group.removeFromParent();
@@ -486,7 +508,56 @@ function syncRack(p: Page): boolean {
     x += p.gap;
   }
   for (let i = used; i < rack.dividers.length; i += 1) rack.dividers[i].visible = false;
+  syncRoom(p, -D - 8);
   return moving;
+}
+
+/** A page point pushed back to depth `z`, still on the same pixel. */
+function back(px: number, py: number, z: number): [number, number] {
+  const s = (camera.position.z - z) / camera.position.z;
+  return [X(px) * s, Y(py) * s];
+}
+
+/**
+ * The room, over its boxes. The wall stands flush behind the rack; its edges
+ * are pushed back with it, so it still covers exactly the band of the page it
+ * paints. The floor runs from the foot of the wall out to the page itself,
+ * its front edge on the band's bottom: a plane that tilts as the page
+ * scrolls, which is what a floor seen from a moving eye does.
+ */
+function syncRoom(p: Page, wallZ: number): void {
+  const { roomEl, floorEl, room } = p;
+  if (!roomEl || !floorEl || !room) return;
+  const r = roomEl.getBoundingClientRect();
+  const f = floorEl.getBoundingClientRect();
+  const near = r.bottom > -300 && r.top < vh + 300;
+  room.group.visible = near;
+  if (!near) return;
+  // A little past the window's sides, so no edge shows as the page turns.
+  const left = r.left - 40;
+  const right = r.right + 40;
+
+  const [wl, wt] = back(left, r.top, wallZ);
+  const [wr, wb] = back(right, f.top, wallZ);
+  room.wall.position.set((wl + wr) / 2, (wt + wb) / 2, wallZ);
+  room.wall.scale.set(wr - wl, wt - wb, 1);
+
+  // The baseboard along the join, standing out of the wall.
+  const s = (camera.position.z - wallZ) / camera.position.z;
+  const bh = 16 * s;
+  fit(room.baseboard, (wl + wr) / 2, wb + bh / 2, wr - wl, bh, wallZ + 10, 10);
+
+  const pos = room.floor.geometry.getAttribute('position') as THREE.BufferAttribute;
+  pos.setXYZ(0, wl, wb, wallZ);
+  pos.setXYZ(1, wr, wb, wallZ);
+  pos.setXYZ(2, X(left), Y(f.bottom), 0);
+  pos.setXYZ(3, X(right), Y(f.bottom), 0);
+  pos.needsUpdate = true;
+  room.floor.geometry.computeVertexNormals();
+  room.floor.geometry.computeBoundingSphere();
+  // A board about a thousand pixels long, whatever the window.
+  const map = (room.floor.material as THREE.MeshStandardMaterial).map!;
+  map.repeat.set((right - left) / 1000, 1);
 }
 
 function loop(): void {

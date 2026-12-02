@@ -9,7 +9,7 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { labelTexture, reelTexture, woodTexture } from './textures';
+import { floorTexture, labelTexture, reelTexture, woodTexture } from './textures';
 
 /** A Norelco case, upright: 70 wide, 110 tall, 17 deep. */
 export const CASE = { W: 70, H: 110, D: 17, LID: 3 } as const;
@@ -286,6 +286,53 @@ export function buildRack(): RackModel {
     dispose() {
       light.dispose();
       dark.dispose();
+    },
+  };
+}
+
+// ——— The room ———
+
+export interface RoomModel {
+  group: THREE.Group;
+  /** A unit plane, stretched over the wall's rectangle. */
+  wall: THREE.Mesh;
+  baseboard: THREE.Mesh;
+  /** Four corners, set each frame: back two on the wall, front two at the page. */
+  floor: THREE.Mesh;
+  dispose(): void;
+}
+
+export function buildRoom(colors: { wall: string; baseboard: string }): RoomModel {
+  const group = new THREE.Group();
+  const wallMat = new THREE.MeshStandardMaterial({ color: colors.wall, roughness: 0.95 });
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), wallMat);
+  wall.receiveShadow = true;
+
+  const boardMat = new THREE.MeshStandardMaterial({ color: colors.baseboard, roughness: 0.5 });
+  const baseboard = new THREE.Mesh(unitBox, boardMat);
+  baseboard.castShadow = baseboard.receiveShadow = true;
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 1, 1, 1, 0, 0, 1, 0]), 2));
+  geo.setIndex([0, 2, 1, 2, 3, 1]);
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.55 });
+  const floor = new THREE.Mesh(geo, floorMat);
+  floor.receiveShadow = true;
+  floor.frustumCulled = false;
+
+  group.add(wall, baseboard, floor);
+  return {
+    group,
+    wall,
+    baseboard,
+    floor,
+    dispose() {
+      wall.geometry.dispose();
+      geo.dispose();
+      wallMat.dispose();
+      boardMat.dispose();
+      floorMat.dispose();
     },
   };
 }

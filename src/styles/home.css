@@ -399,8 +399,47 @@
  * Flat. The wood is two tones, the frame and the back of the box behind the
  * cases, and that is all the depth it asks for.
  */
-.home-rack {
+/*
+ * The room the rack hangs in: a wall the width of the window, the rack on it
+ * a gutter or two down, and a floor at its foot with a baseboard along the
+ * join. Full bleed — out through the page's side margins to the window's
+ * edges — so it reads as a room and not a panel.
+ *
+ * Painted flat, two colours and a rule, for a reader without WebGL. With it,
+ * `src/scripts/tape3d` builds the wall, the baseboard and a plank floor in 3D
+ * over these boxes and the paint goes transparent.
+ */
+.home-room {
+  --wall: #dfe5e8;
+  --floor-wood: #8a5a34;
+  --baseboard: #f4f6f7;
+  --floor: clamp(3.5rem, 9vw, 7rem);
+  position: relative;
   grid-column: 1 / -1;
+  min-width: 0;
+  margin-top: var(--page-gap);
+  margin-inline: calc(var(--page-inline) * -1);
+  padding:
+    calc(var(--page-gutter) * 2) var(--page-inline)
+    calc(var(--floor) + var(--page-gutter) * 2);
+  background: var(--wall);
+}
+
+.home-floor {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--floor);
+  border-top: 0.6rem solid var(--baseboard);
+  background: var(--floor-wood);
+}
+
+.tape3d .home-room,
+.tape3d .home-floor {
+  background: transparent;
+  border-color: transparent;
+}
+
+.home-rack {
   min-width: 0;
 }
 

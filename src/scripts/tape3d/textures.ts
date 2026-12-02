@@ -263,3 +263,40 @@ export function woodTexture(base: string, seed = 1): THREE.CanvasTexture {
   woods.set(key, t);
   return t;
 }
+
+let floor: THREE.CanvasTexture | null = null;
+
+/**
+ * Floorboards, laid along the wall: four boards deep, each its own tone,
+ * grain along its length and a butt joint somewhere in it, staggered board to
+ * board. Repeats along the wall.
+ */
+export function floorTexture(): THREE.CanvasTexture {
+  if (floor) return floor;
+  const [c, ctx] = canvas(1024, 512);
+  let s = 7 * 9301;
+  const rand = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const tones = ['#8a5a34', '#7f5230', '#94623a', '#845733'];
+  const bh = c.height / 4;
+  for (let i = 0; i < 4; i += 1) {
+    const y = i * bh;
+    ctx.fillStyle = tones[i];
+    ctx.fillRect(0, y, c.width, bh);
+    for (let j = 0; j < 30; j += 1) {
+      const gy = y + rand() * bh;
+      ctx.strokeStyle = rand() > 0.5 ? 'rgba(0,0,0,0.10)' : 'rgba(255,235,210,0.08)';
+      ctx.lineWidth = 1 + rand() * 3;
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      for (let x = 0; x <= c.width; x += 64) ctx.lineTo(x, gy + Math.sin(x / 90 + j) * 2 * rand());
+      ctx.stroke();
+    }
+    // The seam along its edge and a joint across it.
+    ctx.fillStyle = 'rgba(30,15,5,0.5)';
+    ctx.fillRect(0, y, c.width, 3);
+    ctx.fillRect(((i * 0.37 + 0.2) % 1) * c.width, y, 3, bh);
+  }
+  floor = texture(c);
+  floor.wrapS = floor.wrapT = THREE.RepeatWrapping;
+  return floor;
+}
