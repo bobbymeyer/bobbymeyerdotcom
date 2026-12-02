@@ -257,3 +257,55 @@
     transition: none;
   }
 }
+
+/*
+ * The cassette case at the head of the rail, drawn in 3D over this box — see
+ * `src/scripts/tape3d`. Hidden until the scene is drawing; until then, and
+ * with no WebGL at all, the flat splash under it is the picture. Once it is
+ * drawing the splash steps aside, because the case's cover is the splash.
+ */
+.project-case,
+.project-case-hint {
+  display: none;
+}
+
+.tape3d .project-case {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  /* Room for a case 110 tall turned a little toward the reader. */
+  aspect-ratio: 10 / 11;
+  cursor: grab;
+  /* A finger scrolling the page past it scrolls the page. */
+  touch-action: pan-y;
+}
+
+.tape3d .project-case.is-dragging {
+  cursor: grabbing;
+}
+
+.tape3d .project-case:focus {
+  outline: none;
+}
+
+.tape3d .project-case:focus-visible {
+  outline: 1px solid #000;
+  outline-offset: 4px;
+}
+
+.tape3d .project-case-hint {
+  display: block;
+  margin-top: calc(var(--page-gap) / 2);
+  font-size: 0.857em;
+  opacity: 0.6;
+}
+
+.tape3d .post-aside .splash {
+  display: none;
+}
+
+@media (max-width: 1199.98px) {
+  .tape3d .project-layout .project-case {
+    margin-top: var(--page-gap);
+  }
+}

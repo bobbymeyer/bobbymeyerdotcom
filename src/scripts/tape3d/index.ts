@@ -13,8 +13,11 @@
  * where it can be turned over and opened, and its J-card unfolds into the
  * project page.
  *
+ * A project page holds one case, at the head of its rail, over the
+ * `[data-project-case]` box: the same case, turned by hand and opened there.
+ *
  * Without WebGL none of this starts, and the page is the flat CSS version:
- * the same rack, the spines plain links.
+ * the same rack, the spines plain links, the splash in the rail.
  */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -173,8 +176,21 @@ interface Page {
   rail: number;
   cols: number[];
   gap: number;
+  held: Held | null;
   off: (() => void)[];
 }
+
+/** The case in a project page's rail: in the hand rather than on a shelf. */
+interface Held {
+  el: HTMLElement;
+  model: CaseModel;
+  shadow: THREE.Mesh;
+  euler: THREE.Euler;
+  open: boolean;
+}
+
+/** How the rail's case rests: turned a little, so it reads as a box. */
+const HELD_REST = new THREE.Euler(-0.16, 0.42, 0);
 
 let page: Page | null = null;
 
@@ -201,7 +217,8 @@ function buildPage(): void {
 
   const rackEl = document.querySelector<HTMLElement>('.home-rack');
   const gridEl = document.querySelector<HTMLElement>('[data-project-grid]');
-  if (!rackEl) return;
+  const caseEl = document.querySelector<HTMLElement>('[data-project-case]');
+  if (!rackEl && !caseEl) return;
 
   const p: Page = {
     body,
@@ -212,6 +229,7 @@ function buildPage(): void {
     rail: 8,
     cols: [],
     gap: 0,
+    held: null,
     off: [],
   };
   page = p;
@@ -268,6 +286,8 @@ function buildPage(): void {
     p.off.push(() => hidden.disconnect());
   }
 
+  if (caseEl) p.held = holdCase(caseEl, on);
+
   const ro = new ResizeObserver(() => measure(p));
   ro.observe(document.body);
   if (rackEl) ro.observe(rackEl);
@@ -288,13 +308,125 @@ function teardownPage(): void {
     page.rack.group.removeFromParent();
     page.rack.dispose();
   }
+  if (page.held) {
+    page.held.model.group.removeFromParent();
+    page.held.shadow.removeFromParent();
+    page.held.model.dispose();
+  }
   page.off.forEach((f) => f());
   page = null;
   clearStage();
   invalidate();
 }
 
+/**
+ * The rail's case: printed all round, since every side of it can be seen, and
+ * answering the pointer and the keys itself — drag or arrows turn it, a press
+ * or Enter opens and closes the lid on the tape inside.
+ */
+function holdCase(
+  el: HTMLElement,
+  on: <K extends keyof HTMLElementEventMap>(el: HTMLElement, type: K, fn: (e: HTMLElementEventMap[K]) => void) => void,
+): Held | null {
+  if (!A) return null;
+  const tape = JSON.parse(el.dataset.tape ?? 'null') as Tape | null;
+  if (!tape) return null;
+  const model = buildCase(spineTexture(tape), tape);
+  model.print({ cover: coverTexture(tape, invalidate), back: backTexture(tape), inlay: inlayTexture(tape) });
+  // The page under it takes its shadow: a catcher the size of the box,
+  // behind the case, that draws nothing but the shadow.
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.16 }));
+  shadow.receiveShadow = true;
+  A.scene.add(model.group, shadow);
+  const held: Held = { el, model, shadow, euler: HELD_REST.clone(), open: false };
+
+  const toggle = () => {
+    held.open = !held.open;
+    el.setAttribute('aria-pressed', String(held.open));
+    const from = model.lid.rotation.y;
+    const to = held.open ? -2.2 : 0;
+    void tween(held.open ? 700 : 450, (k) => {
+      model.lid.rotation.y = from + (to - from) * k;
+    }, held.open ? ease.back : ease.inOut);
+  };
+
+  let drag: { id: number; x: number; y: number; moved: number; from: THREE.Euler } | null = null;
+  on(el, 'pointerdown', (e) => {
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, from: held.euler.clone() };
+    el.setPointerCapture(e.pointerId);
+    el.classList.add('is-dragging');
+  });
+  on(el, 'pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
+    held.euler.set(
+      THREE.MathUtils.clamp(drag.from.x + dy * 0.01, -1.4, 1.4),
+      drag.from.y + dx * 0.01,
+      0,
+    );
+    invalidate();
+  });
+  const release = (e: PointerEvent) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const pressed = drag.moved < 6 && e.type === 'pointerup';
+    drag = null;
+    el.classList.remove('is-dragging');
+    if (pressed) toggle();
+  };
+  on(el, 'pointerup', release);
+  on(el, 'pointercancel', release);
+  on(el, 'keydown', (e) => {
+    const step = 0.26;
+    const turns: Record<string, () => void> = {
+      ArrowLeft: () => (held.euler.y -= step),
+      ArrowRight: () => (held.euler.y += step),
+      ArrowUp: () => (held.euler.x = Math.max(-1.4, held.euler.x - step)),
+      ArrowDown: () => (held.euler.x = Math.min(1.4, held.euler.x + step)),
+    };
+    if (turns[e.key]) {
+      e.preventDefault();
+      turns[e.key]();
+      invalidate();
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggle();
+    }
+  });
+  return held;
+}
+
 // ——— Each frame ———
+
+const heldBox = new THREE.Box3();
+
+function syncHeld(p: Page): void {
+  const held = p.held;
+  if (!held) return;
+  const box = held.el.getBoundingClientRect();
+  const near = box.width > 0 && box.bottom > -200 && box.top < vh + 200;
+  held.model.group.visible = held.shadow.visible = near;
+  if (!near) return;
+  const k = (box.height * 0.8) / CASE.H;
+  const cx = X(box.left + box.width / 2);
+  const cy = Y(box.top + box.height / 2);
+  const g = held.model.group;
+  g.position.set(cx, cy, -CASE.W * k * 0.5);
+  g.quaternion.setFromEuler(held.euler);
+  g.scale.setScalar(k);
+  // Open, or turned, it can be wider than its box: measure it as posed, then
+  // scale it to fit the box's width and centre it there, so the open lid
+  // never swings off the side of the rail.
+  g.updateMatrixWorld(true);
+  heldBox.setFromObject(g);
+  const fit = Math.min(1, (box.width * 0.96) / Math.max(heldBox.max.x - heldBox.min.x, 1));
+  const off = (heldBox.min.x + heldBox.max.x) / 2 - cx;
+  g.scale.setScalar(k * fit);
+  g.position.x = cx - off * fit;
+  held.shadow.position.set(cx, cy, -CASE.W * k * 1.1);
+  held.shadow.scale.set(box.width * 1.6, box.height * 1.4, 1);
+}
 
 function syncRack(p: Page): boolean {
   const { rackEl, gridEl, rack } = p;
@@ -365,7 +497,10 @@ function loop(): void {
   if (innerWidth !== vw || innerHeight !== vh) resize(innerWidth, innerHeight);
 
   let moving = false;
-  if (page) moving = syncRack(page);
+  if (page) {
+    moving = syncRack(page);
+    syncHeld(page);
+  }
   busyFrames = moving ? 2 : Math.max(0, busyFrames - 1);
   A.renderer.render(A.scene, camera);
   if (stage || stageDirty) {
@@ -651,11 +786,11 @@ function wireStage(): void {
 let listening = false;
 
 /**
- * Draw this page's rack. Resolves false where there is no WebGL,
+ * Draw this page's rack, or its case. Resolves false where there is no WebGL,
  * and the page stays as its flat CSS.
  */
 export async function initTape3d(): Promise<boolean> {
-  if (!document.querySelector('.home-rack')) return false;
+  if (!document.querySelector('.home-rack, [data-project-case]')) return false;
   if (!ensureLayers()) return false;
   await fontsReady();
   buildPage();
@@ -679,6 +814,7 @@ export async function initTape3d(): Promise<boolean> {
       if (page && A) {
         if (innerWidth !== vw || innerHeight !== vh) resize(innerWidth, innerHeight);
         syncRack(page);
+        syncHeld(page);
         A.renderer.render(A.scene, camera);
       }
     });

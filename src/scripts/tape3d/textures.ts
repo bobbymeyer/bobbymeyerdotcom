@@ -91,7 +91,7 @@ export function spineTexture(t: Tape): THREE.CanvasTexture {
  * The cover is the splash: the colour, the name over the picture, his under
  * it, the way a label sets an album.
  */
-export function coverTexture(t: Tape): THREE.CanvasTexture {
+export function coverTexture(t: Tape, onReady?: () => void): THREE.CanvasTexture {
   const [c, ctx] = canvas(700, 1100);
   const tex = texture(c);
   const draw = (img?: HTMLImageElement) => {
@@ -121,7 +121,10 @@ export function coverTexture(t: Tape): THREE.CanvasTexture {
   if (t.splash) {
     const img = new Image();
     img.decoding = 'async';
-    img.onload = () => draw(img);
+    img.onload = () => {
+      draw(img);
+      onReady?.();
+    };
     img.src = t.splash;
   }
   return tex;

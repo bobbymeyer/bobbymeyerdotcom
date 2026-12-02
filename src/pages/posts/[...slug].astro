@@ -4,6 +4,8 @@ import Base from '@/layouts/Base.astro';
 import Timeline from '@/components/Timeline.astro';
 import { projectEntries, type ProjectEntry } from '@/lib/project-entries';
 import { formatPostDate } from '@/utils/format-post-date';
+import { isFacet } from '@/lib/interests';
+import { inkOn } from '@/palette';
 import '@/styles/post.css';
 import '@/styles/project.css';
 
@@ -28,6 +30,21 @@ const Note = hasNoteBody && project.note ? (await render(project.note)).Content 
 // that runs it.
 const sketch = project.note?.data.sketch;
 const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
+
+// What the cassette case in the rail is printed with: the same tape the
+// index's rack takes off its shelf. See `src/scripts/tape3d`.
+const tape = {
+  slug: project.slug,
+  href: project.href,
+  title: project.title,
+  summary: project.summary,
+  splash: project.splash ?? null,
+  bg: project.bg,
+  ink: inkOn(project.bg),
+  tags: project.tags.filter((tag) => !isFacet(tag)),
+  date: formatPostDate(project.updated),
+  interactive: project.interactive,
+};
 ---
 
 <Base
@@ -60,6 +77,20 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
       </header>
 
       <aside class="post-aside">
+        {/* The case this project's tape came out of, in 3D, its cover the
+            splash: turned by dragging or with the arrow keys, opened by
+            pressing it. Drawn by WebGL over this box; with no WebGL the box
+            stays hidden and the flat splash under it is the picture. */}
+        <div
+          class="project-case"
+          data-project-case
+          data-tape={JSON.stringify(tape)}
+          tabindex="0"
+          role="button"
+          aria-label={`The cassette case for ${project.title}. Arrow keys turn it over; Enter opens it.`}
+          aria-pressed="false"
+        ></div>
+        <p class="project-case-hint" aria-hidden="true">drag to turn it, press to open it</p>
         <div class="splash" transition:name={`splash-${project.slug}`}>
           {project.splash && <img src={project.splash} alt="" />}
         </div>
@@ -128,6 +159,14 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
     </div>
   </main>
 </Base>
+
+<script>
+  // The case in the rail, in 3D. Fetched after the page is up; without it
+  // the splash is the picture.
+  document.addEventListener('astro:page-load', () => {
+    void import('@/scripts/tape3d').then((m) => m.initTape3d());
+  });
+</script>
 
 <script>
   import { initPostLayout } from '@/scripts/post-layout';
