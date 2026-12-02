@@ -2,6 +2,7 @@
 import { render } from 'astro:content';
 import Base from '@/layouts/Base.astro';
 import Timeline from '@/components/Timeline.astro';
+import TapeDeck from '@/components/TapeDeck.astro';
 import { projectEntries, type ProjectEntry } from '@/lib/project-entries';
 import { formatPostDate } from '@/utils/format-post-date';
 import '@/styles/post.css';
@@ -60,6 +61,15 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
       </header>
 
       <aside class="post-aside">
+        {/* The deck, with this project's tape in it: at the top of the rail
+            beside the notes, and at the top of the page where there is no
+            rail. Play is what starts a sketch, where the note has one. */}
+        <div class="project-deck">
+          <TapeDeck
+            tape={{ slug: project.slug, title: project.title, bg: project.bg }}
+            playable={Boolean(sketch)}
+          />
+        </div>
         <div class="splash" transition:name={`splash-${project.slug}`}>
           {project.splash && <img src={project.splash} alt="" />}
         </div>
@@ -110,6 +120,10 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
       <div class="post-main">
         {Note && (
           <article class="post-article project-note">
+            {/* What a person wrote about it, as opposed to what the
+                repository says about itself: the liner notes, to the
+                readme's track listing. */}
+            <h2 class="project-section">liner notes</h2>
             <Note />
           </article>
         )}
@@ -126,6 +140,11 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
 </Base>
 
 <script>
+  import { initTapeDeck } from '@/scripts/tape-deck';
+  document.addEventListener('astro:page-load', initTapeDeck);
+</script>
+
+<script>
   import { initPostLayout } from '@/scripts/post-layout';
   document.addEventListener('astro:page-load', initPostLayout);
   initPostLayout();
@@ -134,27 +153,27 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
 <script>
   // No-op on pages without a #song-container, so it's safe to ship everywhere.
   import { initBusStops } from '@/scripts/bus-stops';
-  document.addEventListener('astro:page-load', initBusStops);
-  initBusStops();
+  import { onPlay } from '@/scripts/tape-deck';
+  document.addEventListener('astro:page-load', () => onPlay(initBusStops));
 </script>
 
 <script>
   // No-op without an #albers-container.
   import { initAlbers } from '@/scripts/albers';
-  document.addEventListener('astro:page-load', initAlbers);
-  initAlbers();
+  import { onPlay } from '@/scripts/tape-deck';
+  document.addEventListener('astro:page-load', () => onPlay(initAlbers));
 </script>
 
 <script>
   // No-op without a #treegen.
   import { initTreegen } from '@/scripts/treegen';
-  document.addEventListener('astro:page-load', initTreegen);
-  initTreegen();
+  import { onPlay } from '@/scripts/tape-deck';
+  document.addEventListener('astro:page-load', () => onPlay(initTreegen));
 </script>
 
 <script>
   // No-op without a #circle-packer.
   import { initCirclePacker } from '@/scripts/circle-packer';
-  document.addEventListener('astro:page-load', initCirclePacker);
-  initCirclePacker();
+  import { onPlay } from '@/scripts/tape-deck';
+  document.addEventListener('astro:page-load', () => onPlay(initCirclePacker));
 </script>

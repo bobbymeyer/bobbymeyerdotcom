@@ -1,0 +1,81 @@
+---
+/**
+ * Where a cassette goes when it is taken off the rack.
+ *
+ * One stage for the whole index, filled from whichever spine was pressed —
+ * see `src/scripts/tape-rack.ts`. A modal dialog, so the rack behind it is
+ * out of the tab order and Escape puts the tape back.
+ *
+ * The case is six faces in CSS 3D and a lid hinged on the spine: the cover
+ * and the inlay on the lid, the J-card's back and spine on the box, the
+ * cassette lying in the tray between them. Every tone is a flat fill; the
+ * case reads as a solid because its faces are different greys, not because
+ * anything casts anything.
+ */
+import { NAME } from '@/site';
+import '@/styles/tape.css';
+---
+
+<dialog class="tape-stage" data-tape-stage aria-labelledby="tape-stage-title">
+  <h2 class="visually-hidden" id="tape-stage-title" data-tape-name></h2>
+
+  <div class="tape-scene" data-tape-scene>
+    <div class="tape-fly" data-tape-fly>
+      <div
+        class="tape-case"
+        data-tape-case
+        tabindex="0"
+        role="button"
+        aria-describedby="tape-stage-hint"
+      >
+        <div class="tape-face tape-face--back">
+          <p class="tape-back-name" data-tape-title></p>
+          <p class="tape-back-summary" data-tape-summary></p>
+          <p class="tape-back-tags" data-tape-tags></p>
+          <p class="tape-back-date" data-tape-date></p>
+        </div>
+        <div class="tape-face tape-face--spine">
+          <span class="tape-spine-text" data-tape-title></span>
+        </div>
+        <div class="tape-face tape-face--edge"></div>
+        <div class="tape-face tape-face--top"></div>
+        <div class="tape-face tape-face--bottom"></div>
+
+        <div class="tape-tray">
+          <div class="tape-cassette-holder" data-tape-cassette>
+            <div class="tape-cassette">
+              <span class="tape-cassette-label" data-tape-title></span>
+              <span class="tape-cassette-window" aria-hidden="true">
+                <span class="deck-reel deck-reel--l"></span>
+                <span class="deck-reel deck-reel--r"></span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tape-lid" data-tape-lid>
+          <div class="tape-face tape-face--cover" data-tape-cover>
+            <p class="tape-cover-title" data-tape-title></p>
+            <div class="tape-cover-art"><img alt="" data-tape-splash /></div>
+            <p class="tape-cover-name">{NAME}</p>
+          </div>
+          <div class="tape-face tape-face--inlay">
+            <p class="tape-inlay-head">liner notes</p>
+            <p class="tape-inlay-summary" data-tape-summary></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tape-stage-bar">
+    <p class="tape-stage-hint" id="tape-stage-hint">
+      Drag or use the arrow keys to turn it. Press it to open.
+    </p>
+    <div class="tape-stage-actions">
+      <button type="button" class="tape-stage-button" data-tape-open>open</button>
+      <a class="tape-stage-button" data-tape-link href="/">liner notes</a>
+      <button type="button" class="tape-stage-button" data-tape-close>put it back</button>
+    </div>
+  </div>
+</dialog>

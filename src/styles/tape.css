@@ -1,0 +1,647 @@
+/*
+ * The tape deck, the cassette, and the case it comes in.
+ *
+ * Flat throughout. A deck is a slab of ink with a hole in it and four keys
+ * along the bottom; a case is six faces in four greys. Nothing casts a shadow
+ * — tone says which side is which.
+ */
+
+/* ——— The cassette ———
+ *
+ * One drawing, used three ways: in the case's tray, in the deck's window,
+ * and in flight between the two. 100 by 63, as the real thing is.
+ */
+.deck-cassette,
+.tape-cassette {
+  --shell: #2a2a2a;
+  position: relative;
+  display: block;
+  aspect-ratio: 100 / 63;
+  border-radius: 4% / 6%;
+  background: var(--shell);
+  /* The label's colour leaks to the shell's screws and the head opening
+     below the label: a strip of the shell, then the label, then the strip
+     the head reads through. */
+  padding: 5% 6% 16%;
+  container-type: inline-size;
+}
+
+.deck-cassette::after,
+.tape-cassette::after {
+  /* The trapezoid at the bottom, where the tape is exposed to the head. */
+  content: '';
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 0;
+  height: 13%;
+  background: #3a3a3a;
+  clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
+}
+
+.deck-cassette-label,
+.tape-cassette-label {
+  display: block;
+  height: 100%;
+  padding: 3cqw 4cqw 0;
+  border-radius: 2cqw;
+  background: var(--tape-color, #fff);
+  color: var(--tape-ink, #000);
+  font-size: 6.4cqw;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The window onto the reels, cut through the label. */
+.deck-cassette-window,
+.tape-cassette-window {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  top: 36%;
+  height: 26%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4%;
+  border-radius: 999px;
+  background: #1a1a1a;
+}
+
+/*
+ * A reel: a white hub with six teeth, and the tape wound round it as a brown
+ * ring whose width is how much is on that side. The left one starts full.
+ */
+.deck-reel {
+  --pack: 0.9cqw;
+  display: block;
+  width: 12cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: var(--pack) solid #4a2f1f;
+  background:
+    radial-gradient(circle, #1a1a1a 0 22%, transparent 23%),
+    repeating-conic-gradient(#f1f1f1 0 18deg, #cfcfcf 18deg 60deg);
+}
+
+.deck-reel--l {
+  --pack: 2.4cqw;
+}
+
+/* ——— The deck ——— */
+
+.deck {
+  --body: #161616;
+  --face: #2a2a2a;
+  --key: #e4e4e4;
+  display: grid;
+  gap: calc(var(--page-gap) * 0.75);
+  padding: var(--page-gap);
+  border-radius: 6px;
+  background: var(--body);
+  color: #f1f1f1;
+  font-size: var(--font-size-h6);
+}
+
+/* Where the deck is on top rather than in a sidebar it lies down: the window
+   on the left, the readout and keys beside it, so it costs the page one short
+   band and the rack starts on the first screen of a phone. */
+@media (max-width: 1199.98px) {
+  .deck {
+    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--page-gap);
+    padding: calc(var(--page-gap) * 0.75);
+  }
+
+  .deck-well {
+    grid-row: 1 / -1;
+    align-self: center;
+  }
+
+  .deck-keys {
+    align-self: end;
+  }
+}
+
+.deck-well {
+  padding: calc(var(--page-gap) * 0.75);
+  border-radius: 4px;
+  background: var(--face);
+}
+
+.deck-slot {
+  position: relative;
+  aspect-ratio: 100 / 63;
+  border-radius: 3px;
+  /* The empty bay: black, with the two spindles the reels drop onto. */
+  background:
+    radial-gradient(circle at 36% 50%, #3d3d3d 0 3.5%, transparent 3.7%),
+    radial-gradient(circle at 64% 50%, #3d3d3d 0 3.5%, transparent 3.7%),
+    #0c0c0c;
+  overflow: hidden;
+}
+
+.deck-slot .deck-cassette {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+.deck[data-loaded] .deck-slot .deck-cassette {
+  visibility: visible;
+}
+
+.deck-empty {
+  position: absolute;
+  left: 8%;
+  bottom: 8%;
+  margin: 0;
+  color: #8a8a8a;
+  font-size: 0.857em;
+  letter-spacing: 0.02em;
+}
+
+.deck[data-loaded] .deck-empty {
+  display: none;
+}
+
+/* Arrived with the tape the index pushed in: it finishes going in. */
+.deck[data-arrived] .deck-slot .deck-cassette {
+  animation: deck-seat 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes deck-seat {
+  from { translate: 0 -55%; }
+}
+
+.deck[data-playing] .deck-reel {
+  animation: deck-turn 1.6s linear infinite;
+}
+
+/* The take-up reel turns faster, as a real one does while it is the smaller. */
+.deck[data-playing] .deck-reel--r {
+  animation-duration: 1.1s;
+}
+
+@keyframes deck-turn {
+  to { rotate: 360deg; }
+}
+
+.deck-readout {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--page-gap) / 2);
+  font-size: 0.857em;
+  letter-spacing: 0.02em;
+}
+
+.deck-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3d3d3d;
+}
+
+.deck[data-playing] .deck-led {
+  background: var(--ink-magenta);
+}
+
+/* Loaded with something to run, and not yet running: the light asks. */
+.deck[data-loaded][data-playable]:not([data-playing]) .deck-led {
+  animation: deck-blink 1.2s steps(1) infinite;
+}
+
+@keyframes deck-blink {
+  50% { background: var(--ink-magenta); }
+}
+
+.deck-counter {
+  padding: 0 0.35em;
+  border-radius: 2px;
+  background: #000;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+}
+
+.deck-status {
+  color: #a8a8a8;
+}
+
+.deck-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+}
+
+/* Piano keys: a flat light block each, the glyph over the name, set left like
+   every other label here. Pressed, the key sits down a shade darker. */
+.deck-key {
+  display: grid;
+  justify-items: start;
+  gap: 0.1em;
+  padding: 0.45em 0.6em 0.4em;
+  border: 0;
+  border-radius: 2px;
+  background: var(--key);
+  color: #000;
+  font: inherit;
+  font-size: 0.857em;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, translate 0.1s ease;
+}
+
+.deck-key-glyph {
+  font-size: 1.15em;
+}
+
+@media (hover: hover) {
+  .deck-key:not(:disabled):hover {
+    background: #fff;
+  }
+}
+
+.deck-key:active:not(:disabled),
+.deck-key[aria-pressed='true']:not(:disabled) {
+  background: #b9b9b9;
+  translate: 0 2px;
+}
+
+.deck-key--play[aria-pressed='true'] .deck-key-glyph {
+  color: var(--ink-magenta);
+}
+
+.deck-key:disabled {
+  background: #4a4a4a;
+  color: #8a8a8a;
+  cursor: default;
+}
+
+.deck-key:focus {
+  outline: none;
+}
+
+.deck-key:focus-visible {
+  outline: 2px solid var(--ink-cyan);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck[data-playing] .deck-reel,
+  .deck[data-arrived] .deck-slot .deck-cassette,
+  .deck[data-loaded][data-playable]:not([data-playing]) .deck-led {
+    animation: none;
+  }
+
+  .deck-key {
+    transition: none;
+  }
+}
+
+/* ——— The stage ——— */
+
+.tape-stage {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  color: #000;
+}
+
+.tape-stage[open] {
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+
+/* The page goes back behind a sheet of paper, not under a dark veil. */
+.tape-stage::backdrop {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.tape-scene {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  perspective: 1400px;
+}
+
+.tape-fly {
+  transform-style: preserve-3d;
+}
+
+/*
+ * The case, upright: 70 wide, 110 tall, 17 deep. Sized to the smaller of the
+ * screen's two sides, so it fits a phone held either way.
+ */
+.tape-case {
+  --w: min(15rem, 48vw, 36dvh);
+  --h: calc(var(--w) * 1.571);
+  --d: calc(var(--w) * 0.243);
+  --clear: #d9dde0;
+  --clear-dark: #b8bdc1;
+  position: relative;
+  width: var(--w);
+  height: var(--h);
+  transform-style: preserve-3d;
+  cursor: grab;
+  touch-action: none;
+}
+
+.tape-case[data-dragging] {
+  cursor: grabbing;
+}
+
+.tape-case:focus {
+  outline: none;
+}
+
+.tape-face {
+  position: absolute;
+  backface-visibility: hidden;
+}
+
+.tape-face--back {
+  inset: 0;
+  display: grid;
+  align-content: start;
+  gap: 0.6em;
+  padding: 1.1em;
+  background: #fff;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  transform: translateZ(calc(var(--d) / -2)) rotateY(180deg);
+  /* The clear case over the card, as a frame of plastic round its edge. */
+  border: 4px solid var(--clear);
+}
+
+.tape-back-name {
+  font-weight: 600;
+  font-size: 1.15em;
+}
+
+.tape-back-tags,
+.tape-back-date {
+  opacity: 0.6;
+}
+
+.tape-face--spine,
+.tape-face--edge {
+  top: 0;
+  left: calc((var(--w) - var(--d)) / 2);
+  width: var(--d);
+  height: var(--h);
+}
+
+.tape-face--spine {
+  display: flex;
+  align-items: center;
+  padding: 0.6em 0;
+  border-inline: 3px solid var(--clear);
+  background: var(--tape-color);
+  color: var(--tape-ink);
+  transform: rotateY(-90deg) translateZ(calc(var(--w) / 2));
+}
+
+/* Set to read across once the case lies on its side, as it does on the
+   shelf: top to bottom here is left to right there. */
+.tape-spine-text {
+  writing-mode: vertical-rl;
+  font-size: calc(var(--d) * 0.36);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: 100%;
+  padding-top: 0.5em;
+}
+
+.tape-face--edge {
+  background: var(--clear-dark);
+  transform: rotateY(90deg) translateZ(calc(var(--w) / 2));
+}
+
+.tape-face--top,
+.tape-face--bottom {
+  left: 0;
+  top: calc((var(--h) - var(--d)) / 2);
+  width: var(--w);
+  height: var(--d);
+  background: var(--clear);
+}
+
+.tape-face--top {
+  transform: rotateX(90deg) translateZ(calc(var(--h) / 2));
+}
+
+.tape-face--bottom {
+  background: var(--clear-dark);
+  transform: rotateX(-90deg) translateZ(calc(var(--h) / 2));
+}
+
+/* The tray the cassette lies in, standing on its end to fit the case. */
+.tape-tray {
+  position: absolute;
+  inset: 0;
+  background: #eef0f1;
+  transform: translateZ(calc(var(--d) / -2 + 1px));
+}
+
+/* Held in a box of its own width, because the shell's padding is a
+   percentage and a percentage is of the containing block: centred absolutely
+   in the tray, or fixed in flight, the cassette would otherwise take its
+   proportions from the tray or from the screen. */
+.tape-cassette-holder {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--h) * 0.88);
+  translate: -50% -50%;
+  rotate: 90deg;
+}
+
+/* The lid, hinged on the spine. `translate` holds it at the front of the box
+   and `transform` swings it, so the two compose and the swing pivots on the
+   hinge. */
+.tape-lid {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  translate: 0 0 calc(var(--d) / 2);
+}
+
+.tape-face--cover,
+.tape-face--inlay {
+  inset: 0;
+}
+
+/*
+ * The cover is the splash: the project's colour edge to edge, the picture
+ * across the middle as a band, the name over it and his under it, the way a
+ * label sets an album.
+ */
+.tape-face--cover {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.6em;
+  padding: 1em;
+  border: 3px solid var(--clear);
+  background: var(--tape-color);
+  color: var(--tape-ink);
+}
+
+/* The sheen of the plastic over the card: a band of lighter tone across the
+   corner, which is a reflection rather than a shadow. */
+.tape-face--cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.22) 0 28%, transparent 28.5%);
+  pointer-events: none;
+}
+
+.tape-cover-title {
+  font-size: calc(var(--w) * 0.085);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.tape-cover-art {
+  align-self: center;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+.tape-cover-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tape-cover-name {
+  font-size: calc(var(--w) * 0.06);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+.tape-face--inlay {
+  display: grid;
+  align-content: start;
+  gap: 0.6em;
+  padding: 1.1em;
+  background: #fff;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  transform: rotateY(180deg);
+}
+
+.tape-inlay-head {
+  font-weight: 600;
+}
+
+.tape-stage-bar {
+  display: grid;
+  gap: calc(var(--page-gap) / 2);
+  padding: var(--page-gap) var(--page-inline) var(--page-gutter);
+}
+
+.tape-stage-hint {
+  font-size: 0.857em;
+  opacity: 0.6;
+}
+
+.tape-stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--page-gap);
+}
+
+.tape-stage-button {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tape-stage-button:focus {
+  outline: none;
+}
+
+.tape-stage-button:focus-visible {
+  border-bottom-width: 4px;
+}
+
+.tape-stage[data-leaving] .tape-stage-bar {
+  visibility: hidden;
+}
+
+/* ——— In flight ——— */
+
+.tape-in-flight {
+  position: fixed;
+  z-index: 3;
+  margin: 0;
+  transform-origin: center;
+}
+
+.tape-in-flight .tape-cassette {
+  width: 100%;
+}
+
+/* The J-card, opened out. The sheet is the paper under everything, clipped
+   to the card and then let go to the edges of the screen; the leaf is the
+   cover, swinging back on its fold. */
+.tape-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: #fff;
+}
+
+.tape-leaf {
+  position: fixed;
+  z-index: 2;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+}
+
+.tape-leaf-front,
+.tape-leaf-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+.tape-leaf-front {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.6em;
+  padding: 1em;
+  background: var(--tape-color);
+  color: var(--tape-ink);
+}
+
+.tape-leaf-back {
+  background: #fff;
+  transform: rotateY(180deg);
+}

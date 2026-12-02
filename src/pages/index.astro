@@ -1,6 +1,9 @@
 ---
 import Base from '@/layouts/Base.astro';
 import Mark from '@/components/Mark.astro';
+import TapeDeck from '@/components/TapeDeck.astro';
+import TapeStage from '@/components/TapeStage.astro';
+import { inkOn } from '@/palette';
 import { projectEntries } from '@/lib/project-entries';
 import { formatPostDate } from '@/utils/format-post-date';
 import {
@@ -17,14 +20,6 @@ import { DESCRIPTION, LEDE, NAME, PLACE } from '@/site';
 import '@/styles/home.css';
 
 const projects = await projectEntries();
-
-/**
- * How many splashes are fetched with the page rather than on approach.
- *
- * The grid is subgrid over `--page-cols`, which tops out at four, so four is a
- * full first row at the widest the site goes and more than one anywhere else.
- */
-const ABOVE_FOLD = 4;
 
 // Three groups, because "what is this", "what is it about" and "what is it
 // built with" are different questions, and run together as one list "project 9"
@@ -210,111 +205,102 @@ function splitMark(title: string): { mark: string | null; name: string } {
       No project carries all of those tags.
     </p>
 
-    <div class="home-index" data-project-grid>
-      {projects.map((project, position) => (
-        <a
-          class="home-item"
-          href={project.href}
-          data-archived={project.repo?.archived ? '' : undefined}
-          data-tags={filterTags(project).join(' ')}
-        >
-          <div
-            class="splash"
-            style={`--post-color: ${project.bg}`}
-            transition:name={`splash-${project.slug}`}
-          >
-            {/*
-              The splashes are three quarters of this page's weight — 747KB
-              across ten images, every one of them fetched before the first
-              row had finished painting. The grid is four wide at its widest,
-              so the first four are the ones a reader is actually looking at
-              and the rest are somewhere below the fold on any screen; those
-              wait until they are scrolled towards. `.splash` reserves the
-              16:9 box either way, so nothing moves when one arrives.
-            */}
-            {project.splash && (
-              <img
-                src={project.splash}
-                alt=""
-                loading={position < ABOVE_FOLD ? 'eager' : 'lazy'}
-                decoding="async"
-              />
-            )}
-            {/*
-              One badge, two things said at once. The silhouette is whether
-              the project is featured — a star, or a circle when it is not.
-              The plates are whether it runs in a browser — here in the page,
-              or at a path of its own this domain serves: three inks slightly
-              out of register when it does, one flat magenta when it does not.
-              Three marks for four states, and the fourth — neither — wears
-              nothing, as it should.
+    {/*
+      The rack. Every project is a cassette on its side with its spine out, in
+      a wooden organiser one, three or five slots wide; a spine is the
+      splash colour with the name printed on it, which is all a spine has
+      room for. The rest of what a card used to say — the summary, the
+      subjects, the date — is printed on the back of the case, and is still
+      here for a screen reader and for the filter, which reads the tags off
+      every slot.
 
-              The word rides along for a screen reader, because a shape is
-              not a label and the only other place either fact shows is the
-              order, which nobody can hear.
-            */}
-            {(project.interactive || project.featured) && (
-              <span class="mark-badge splash-mark">
-                {project.interactive ? (
-                  <Mark shape={project.featured ? 'star' : 'dot'} />
-                ) : (
-                  <span class="mark-star" aria-hidden="true">★</span>
+      Each spine is a link to its project, so with no script the rack is a
+      list of links and nothing is lost but the theatre. With one, pressing a
+      spine takes the case off the shelf instead — see `tape-rack.ts`.
+    */}
+    <div class="home-shelf">
+      <aside class="home-deck" aria-label="Tape deck">
+        <TapeDeck />
+      </aside>
+
+      <div class="home-rack">
+        <div class="home-index" data-project-grid>
+          {projects.map((project) => {
+            const { mark, name } = splitMark(project.title);
+            const subjects = project.tags.filter((tag) => !isFacet(tag));
+            const ink = inkOn(project.bg);
+            const tape = {
+              slug: project.slug,
+              href: project.href,
+              title: project.title,
+              summary: project.summary,
+              splash: project.splash ?? null,
+              bg: project.bg,
+              ink,
+              tags: subjects,
+              date: formatPostDate(project.updated),
+              interactive: project.interactive,
+            };
+            return (
+              <a
+                class="home-item"
+                href={project.href}
+                data-archived={project.repo?.archived ? '' : undefined}
+                data-tags={filterTags(project).join(' ')}
+                data-tape={JSON.stringify(tape)}
+                style={`--post-color: ${project.bg}; --spine-ink: ${ink}`}
+              >
+                <h3 class="home-item-title">
+                  {mark && <span class="home-item-mark">{mark}</span>}
+                  <span class="home-item-name">{name}</span>
+                  {project.version && <sup>v{project.version}</sup>}
+                </h3>
+                {/*
+                  One badge, two things said at once: the silhouette is
+                  whether the project is featured, the plates whether it runs
+                  in a browser. Printed at the end of the spine, where a
+                  label's catalogue number would be.
+                */}
+                {(project.interactive || project.featured) && (
+                  <span class="mark-badge home-item-badge">
+                    {project.interactive ? (
+                      <Mark shape={project.featured ? 'star' : 'dot'} />
+                    ) : (
+                      <span class="mark-star" aria-hidden="true">★</span>
+                    )}
+                    <span class="visually-hidden">
+                      {project.featured && project.interactive
+                        ? 'Featured, and interactive'
+                        : project.featured
+                          ? 'Featured'
+                          : 'Interactive'}
+                    </span>
+                  </span>
                 )}
-                <span class="visually-hidden">
-                  {project.featured && project.interactive
-                    ? 'Featured, and interactive'
-                    : project.featured
-                      ? 'Featured'
-                      : 'Interactive'}
+                {/* The back of the case, for anything that cannot turn it
+                    over. The filter draws a picked tag in here too. */}
+                <span class="home-item-copy visually-hidden">
+                  <span class="home-item-summary">{project.summary}</span>
+                  {subjects.length > 0 && (
+                    <span class="home-item-tags">
+                      {subjects.map((tag) => (
+                        <span class="home-item-tag" data-tag={tag}>{tag}</span>
+                      ))}
+                    </span>
+                  )}
+                  <span class="home-item-meta">
+                    {project.repo?.archived && <span class="home-item-archived">archived</span>}
+                    <span class="home-item-date">Last change {formatPostDate(project.updated)}</span>
+                  </span>
                 </span>
-              </span>
-            )}
-          </div>
-          <div class="home-item-copy">
-            <h3 transition:name={`title-${project.slug}`}>
-              {(() => {
-                const { mark, name } = splitMark(project.title);
-                return mark ? <Fragment><span class="home-item-mark">{mark}</span>{name}</Fragment> : name;
-              })()}{project.version && <sup>v{project.version}</sup>}
-            </h3>
-            <p class="home-item-summary" transition:name={`summary-${project.slug}`}>{project.summary}</p>
-            {/*
-              Tags are set here, not linked. The whole card is already one
-              anchor, and an anchor cannot hold another — the dropdown above is
-              where a tag is something you can press.
-            */}
-            {/* Subjects only. "project" is on all nine at once and so says
-                nothing on any of them, and featured and interactive are
-                already said by the badge on the splash. */}
-            {project.tags.some((tag) => !isFacet(tag)) && (
-              <p class="home-item-tags">
-                {project.tags.filter((tag) => !isFacet(tag)).map((tag) => (
-                  <span class="home-item-tag" data-tag={tag}>{tag}</span>
-                ))}
-              </p>
-            )}
-            {/* Archived is a status, like the date beside it, so it is said
-                on the same line rather than as a paragraph of its own between
-                the name and the summary — where it pushed one card's summary
-                a line lower than every other in the row. */}
-            <p class="home-item-meta">
-              {project.repo?.archived && <span class="home-item-archived">archived</span>}
-              <span class="home-item-date">
-                <span class="visually-hidden">Last change </span>
-                {formatPostDate(project.updated)}
-              </span>
-              {project.timeline.length > 0 && (
-                <span class="home-item-count">
-                  {project.timeline.length === 1
-                    ? '1 merged pull request'
-                    : `${project.timeline.length} merged pull requests`}
-                </span>
-              )}
-            </p>
-          </div>
-        </a>
-      ))}
+              </a>
+            );
+          })}
+        </div>
+      </div>
     </div>
+
+    <TapeStage />
   </main>
 </Base>
 
@@ -322,6 +308,15 @@ function splitMark(title: string): { mark: string | null; name: string } {
   import { initMarkInView } from '@/scripts/mark-inview';
   document.addEventListener('astro:page-load', initMarkInView);
   initMarkInView();
+</script>
+
+<script>
+  import { initTapeDeck } from '@/scripts/tape-deck';
+  import { initTapeRack } from '@/scripts/tape-rack';
+  document.addEventListener('astro:page-load', () => {
+    initTapeDeck();
+    initTapeRack();
+  });
 </script>
 
 <script>

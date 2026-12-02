@@ -25,3 +25,19 @@ export type PostColor = (typeof POST_PALETTE)[keyof typeof POST_PALETTE];
 
 /** A colour by name, as a standalone post's frontmatter gives it. */
 export type PostColorName = keyof typeof POST_PALETTE;
+
+/**
+ * The ink a title is printed in on a field of this colour: black on the pale
+ * ones, white on the rest. A cassette spine is the splash colour edge to edge
+ * with the name set on it, and yellow and paper will not carry white type.
+ */
+export function inkOn(hex: string): '#000' | '#fff' {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  // Against white text and black text equally: the crossover sits near 0.18.
+  return luminance > 0.18 ? '#000' : '#fff';
+}

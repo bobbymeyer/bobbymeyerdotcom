@@ -386,219 +386,180 @@
 }
 
 /*
- * One field each, in the order the entries were sorted into: newest change
- * first, with the archived below the live.
+ * The rack.
  *
- * Featured used to take two fields and pin itself to the left, with `dense`
- * letting the rest backfill around it — depth and breadth at once on paper,
- * a lopsided page in practice. Then it was carried by the order instead, and
- * now by neither: it wears a star and it is a group in the filter, which lets
- * a reader ask for it rather than having it asserted at them in a list whose
- * order otherwise means one thing.
+ * A cassette organiser in wood: a frame round the outside, a divider between
+ * every column, and a case in each slot lying on its side with its spine to
+ * the room. One column on a phone, three from a tablet, five where the page
+ * is wide enough to hold five spines with a name still legible on each.
+ *
+ * Filled row by row, so the order on the shelf is the order of the list —
+ * newest change first, the archived at the bottom — and reads the way the
+ * page does, across before down.
+ *
+ * Flat. The wood is two tones, the frame and the back of the box behind the
+ * cases, and that is all the depth it asks for.
  */
-/* A hairline inside every splash. Laid on with an outline, which takes no
-   room and casts nothing: on a coloured splash it disappears, and on a white
-   one — this site's own — it is the card's top edge, which on a near-white
-   page there was otherwise none of. */
-.home-item .splash {
-  outline: 1px solid rgba(0, 0, 0, 0.08);
-  outline-offset: -1px;
+.home-shelf {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  row-gap: var(--page-gutter);
+  align-items: start;
+}
+
+.home-deck,
+.home-rack {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* The deck is the sidebar where the page has room for one, and stays in view
+   while the rack scrolls past, so a tape always has somewhere to go. */
+@media (min-width: 1200px) {
+  .home-deck {
+    grid-column: 1;
+    position: sticky;
+    top: var(--page-gutter);
+  }
+
+  .home-rack {
+    grid-column: 2 / -1;
+  }
+}
+
+/* On top, everywhere else, and no wider than a phone: on a tablet a deck
+   the width of the page is a lot of black for three buttons. */
+@media (max-width: 1199.98px) {
+  .home-deck .deck {
+    max-width: 30rem;
+  }
+}
+
+.home-rack {
+  --wood: #a8723f;
+  --wood-dark: #5e3a1e;
+  --rail: 0.6rem;
+  padding: var(--rail);
+  border-radius: 3px;
+  background: var(--wood);
 }
 
 .home-index {
   display: grid;
-  grid-template-columns: subgrid;
-  grid-column: 1 / -1;
-  /* A gutter and a half, so the break between rows reads as a different
-     kind of space from the gaps inside a card. At one gutter the last line
-     of a card stood 39px from the next picture, under three times the 14px
-     above a title, and rows ran together down the page. */
-  row-gap: calc(var(--page-gutter) * 1.5);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px var(--rail);
 }
 
-/* The page's own column gap is a single `--page-gap`, which is right for
-   prose that spans columns and wrong for pictures that sit in them: at 16px
-   four splashes edge to edge read as one strip of colour rather than four
-   things, against a gap twice that between the rows.
-
-   Not by setting a gap on the subgrid. A subgrid's wider gap comes out of the
-   tracks either side of each line, so the two inner columns lose it twice and
-   the outer two once, and the middle splashes came out shorter than the ones
-   at the ends with their titles out of line. Its own equal columns, as many
-   as the page has, keep every card the same width. */
 @media (min-width: 640px) {
-  .home-index {
-    grid-template-columns: repeat(var(--page-cols), minmax(0, 1fr));
-    column-gap: var(--page-gutter);
-  }
-}
-
-/*
- * The grid's own steps, not the page's: one card to a row on a phone held
- * upright, two from 480 — a phone on its side, a narrow window — three from
- * 1024, and the page's four from 1200. The page has one column below 640
- * and two up to 1200, and following it put one 600px-wide card to a row on
- * a phone turned sideways, and two 420px-wide ones on a tablet in landscape,
- * a card and a half to a screen either way. The page's columns are left as
- * they are for everything else on it.
- */
-@media (min-width: 480px) and (max-width: 1023.98px) {
-  .home-index {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--page-gutter);
-  }
-}
-
-@media (min-width: 1024px) and (max-width: 1199.98px) {
   .home-index {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
+@media (min-width: 1600px) {
+  .home-index {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/*
+ * A spine. A real one is 110mm long and 17mm deep; here it is one line of
+ * type tall, which is that shape at the rack's five-wide and a longer, thinner
+ * one in a phone's single column — still a spine, and not a tower of bricks
+ * a phone has to scroll past. Clear plastic
+ * top and bottom — the two light rules — and the J-card's own colour
+ * between them, with the name printed on it in whichever ink it will carry.
+ */
 .home-item {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--page-gap) / 2);
   min-width: 0;
-  /* Half a gap, so the hover rule sits under its own card's date rather than
-     out in the space between rows, where it could as well be the next one's. */
-  padding-bottom: calc(var(--page-gap) / 2);
-  border-bottom: 4px solid transparent;
-  color: inherit;
+  height: 2.6rem;
+  padding: 0 calc(var(--page-gap) * 0.6);
+  border-block: 3px solid rgba(255, 255, 255, 0.55);
+  background: var(--post-color);
+  color: var(--spine-ink);
   text-decoration: none;
-  transition: border-color 0.4s ease;
+  transition: translate 0.25s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* Pointing at a spine draws it a little way out of its slot. */
+@media (hover: hover) {
+  .home-item:hover {
+    translate: 0 -3px;
+  }
 }
 
 .home-item:focus {
   outline: none;
 }
 
-@media (hover: hover) {
-  .home-item:hover {
-    border-bottom-color: #000;
-  }
-}
-
 .home-item:focus-visible {
-  border-bottom-color: #000;
-  /* Focus lands, it does not arrive — see the note in global.css. */
+  outline: 3px solid #000;
+  outline-offset: 1px;
+  z-index: 1;
   transition: none;
 }
 
-.home-item-copy {
-  padding-top: var(--page-gap);
+/* Out of the rack while it is in the reader's hands: the slot shows the back
+   of the box, as an empty slot would. */
+.home-item[data-out] {
+  background: var(--wood-dark);
+  border-color: var(--wood-dark);
 }
 
-.home-item-copy h3 {
-  font-size: var(--font-size-h4);
-  line-height: 1.25;
+.home-item[data-out] > * {
+  visibility: hidden;
 }
 
-.home-item-copy p {
+.home-item-title {
+  display: flex;
+  align-items: baseline;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
   font-size: var(--font-size-h6);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.home-item-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The emoji in a slot of one width, so the names start in line down a
+   column. */
+.home-item-mark {
+  flex: none;
+  width: 1.5em;
+}
+
+.home-item-title sup {
+  flex: none;
+  margin-left: 0.3em;
   font-weight: 400;
-  line-height: var(--line-height);
+  opacity: 0.75;
 }
 
-/*
- * Two pairs, not four equal steps. The summary belongs to the name, so it
- * sits close under it; the tags and the date are about the project rather
- * than part of what it is called, so they follow as a second group.
- *
- * These used to be one `margin-top: var(--page-gap)` on every paragraph here,
- * and the half-gaps the tags and the meta asked for never took: `.home-item-copy
- * p` outranks a single class, so all four lines stood a full gap apart and the
- * name floated off its own summary. The selectors below carry the container so
- * they win on their own terms.
- */
-.home-item-copy .home-item-summary {
-  margin-top: calc(var(--page-gap) / 4);
-}
-
-.home-item-copy .home-item-tags {
-  margin-top: calc(var(--page-gap) * 0.75);
-}
-
-/* The size lives here and not on `.home-item-meta` for the same reason: on
-   the class alone it lost to `.home-item-copy p`, and the date ran at the
-   summary's 14px, wider and louder than the 11px subjects above it — the
-   least important line on the card set ahead of them. */
-.home-item-copy .home-item-meta {
-  margin-top: calc(var(--page-gap) / 2);
-  font-size: 0.857em;
+/* The badge at the far end of the spine, smaller than on a splash: it is a
+   sticker on a case, not a seal on a picture. */
+.home-item-badge {
+  --mark-box: 16px;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  font-size: 0.85rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .home-item {
     transition: none;
   }
-}
-
-/* A point between the date and the count, and after "archived". With only
-   space between them, "2026.10.30   20 merged pull requests" read at a
-   glance as two numbers of the same kind. Set as generated content with
-   empty alternative text, so a screen reader does not say "dot". */
-/* Carried by the part before it, not the part after, so where a narrow card
-   wraps the line the point ends the first line rather than opening the
-   second: "2026.10.30 ·" over "20 merged pull requests". */
-.home-item-meta > *:not(:last-child)::after {
-  content: '·' / '';
-}
-
-/* Each part a little row of its own, so the dot sits a half-gap from both
-   neighbours. Laid out inline, the space the markup leaves at the start of
-   the count survived after the dot, and it sat 9px from the date and 12px
-   from the count. A flex row drops the stray space. */
-.home-item-meta > * {
-  display: inline-flex;
-  gap: calc(var(--page-gap) / 2);
-}
-
-/* The emoji a title opens with, in a slot of one width, so every name in a
-   column starts at the same distance from the card's edge. */
-.home-item-mark {
-  display: inline-block;
-  width: 1.35em;
-}
-
-/* Hung in the margin where the page has one wide enough to take it, so the
-   name starts on the card's edge with the summary, tags and date under it —
-   one left edge instead of two. Below 1600 the page's side margin is
-   barely wider than the mark — at 1440 it hung 1px from the window's edge —
-   and it stays inside. */
-@media (min-width: 1600px) {
-  .home-item-mark {
-    margin-left: -1.35em;
-  }
-}
-
-/* Breaks a long summary where it reads, not wherever the column runs out. */
-.home-item-summary {
-  text-wrap: pretty;
-}
-
-/* Room between a name and the version riding on it; on an archived card
-   the strike through the name otherwise ran straight into the "v". */
-.home-item-copy h3 sup {
-  margin-left: 0.15em;
-}
-
-/* Under the caption: when the project last changed, and how much of it is on
-   the timeline. The date is the thing the list is ordered by, so it is said. */
-.home-item-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 calc(var(--page-gap) / 2);
-  font-weight: 400;
-  line-height: var(--line-height);
-  letter-spacing: 0.02em;
-  /* Dates down a column of cards line their digits up. */
-  font-variant-numeric: tabular-nums;
-  opacity: 0.6;
-}
-
-.home-item-archived {
-  font-weight: 600;
 }
 
 /*
@@ -1186,7 +1147,7 @@
   display: none;
 }
 
-/* A filtered-out card. `.home-item` sets `display: flex`, which beats the
+/* A filtered-out spine. `.home-item` sets `display: flex`, which beats the
    user agent's `[hidden]` rule on equal specificity and source order, so
    without this a hidden card stays on the page. */
 .home-item[hidden] {
