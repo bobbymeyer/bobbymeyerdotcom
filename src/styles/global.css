@@ -840,8 +840,8 @@ sup {
 
 /*
  * The 3D layers — see `src/scripts/tape3d`. The page canvas sits under the
- * page's content and over its ground, so the rack and the deck are drawn
- * where their HTML is and the HTML lies clear on top. The stage canvas sits
+ * page's content and over its ground, so the rack is drawn where its HTML is
+ * and the HTML lies clear on top. The stage canvas sits
  * between the stage's veil and its controls, and draws only while a case is
  * out.
  */

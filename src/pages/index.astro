@@ -1,7 +1,6 @@
 ---
 import Base from '@/layouts/Base.astro';
 import Mark from '@/components/Mark.astro';
-import TapeDeck from '@/components/TapeDeck.astro';
 import TapeStage from '@/components/TapeStage.astro';
 import { inkOn } from '@/palette';
 import { projectEntries } from '@/lib/project-entries';
@@ -216,90 +215,83 @@ function splitMark(title: string): { mark: string | null; name: string } {
 
       Each spine is a link to its project, so with no script the rack is a
       list of links and nothing is lost but the theatre. With one, pressing a
-      spine takes the case off the shelf instead — see `tape-rack.ts`.
+      spine takes the case off the shelf instead — see `src/scripts/tape3d`.
     */}
-    <div class="home-shelf">
-      <aside class="home-deck" aria-label="Tape deck">
-        <TapeDeck />
-      </aside>
-
-      <div class="home-rack">
-        <div class="home-index" data-project-grid>
-          {projects.map((project) => {
-            const { mark, name } = splitMark(project.title);
-            const subjects = project.tags.filter((tag) => !isFacet(tag));
-            const ink = inkOn(project.bg);
-            const tape = {
-              slug: project.slug,
-              href: project.href,
-              title: project.title,
-              summary: project.summary,
-              splash: project.splash ?? null,
-              bg: project.bg,
-              ink,
-              tags: subjects,
-              date: formatPostDate(project.updated),
-              interactive: project.interactive,
-            };
-            return (
-              <a
-                class="home-item"
-                href={project.href}
-                data-archived={project.repo?.archived ? '' : undefined}
-                data-tags={filterTags(project).join(' ')}
-                data-tape={JSON.stringify(tape)}
-                style={`--post-color: ${project.bg}; --spine-ink: ${ink}`}
-              >
-                <h3 class="home-item-title">
-                  {mark && <span class="home-item-mark">{mark}</span>}
-                  <span class="home-item-name">{name}</span>
-                  {project.version && <sup>v{project.version}</sup>}
-                </h3>
-                {/*
-                  One badge, two things said at once: the silhouette is
-                  whether the project is featured, the plates whether it runs
-                  in a browser. Printed at the end of the spine, where a
-                  label's catalogue number would be.
-                */}
-                {(project.interactive || project.featured) && (
-                  <span class="mark-badge home-item-badge">
-                    {project.interactive ? (
-                      <Mark shape={project.featured ? 'star' : 'dot'} />
-                    ) : (
-                      <span class="mark-star" aria-hidden="true">★</span>
-                    )}
-                    <span class="visually-hidden">
-                      {project.featured && project.interactive
-                        ? 'Featured, and interactive'
-                        : project.featured
-                          ? 'Featured'
-                          : 'Interactive'}
-                    </span>
-                  </span>
-                )}
-                {/* The back of the case, for anything that cannot turn it
-                    over. The filter draws a picked tag in here too. */}
-                <span class="home-item-copy visually-hidden">
-                  <span class="home-item-summary">{project.summary}</span>
-                  {subjects.length > 0 && (
-                    <span class="home-item-tags">
-                      {subjects.map((tag) => (
-                        <span class="home-item-tag" data-tag={tag}>{tag}</span>
-                      ))}
-                    </span>
+    <div class="home-rack">
+      <div class="home-index" data-project-grid>
+        {projects.map((project) => {
+          const { mark, name } = splitMark(project.title);
+          const subjects = project.tags.filter((tag) => !isFacet(tag));
+          const ink = inkOn(project.bg);
+          const tape = {
+            slug: project.slug,
+            href: project.href,
+            title: project.title,
+            summary: project.summary,
+            splash: project.splash ?? null,
+            bg: project.bg,
+            ink,
+            tags: subjects,
+            date: formatPostDate(project.updated),
+            interactive: project.interactive,
+          };
+          return (
+            <a
+              class="home-item"
+              href={project.href}
+              data-archived={project.repo?.archived ? '' : undefined}
+              data-tags={filterTags(project).join(' ')}
+              data-tape={JSON.stringify(tape)}
+              style={`--post-color: ${project.bg}; --spine-ink: ${ink}`}
+            >
+              <h3 class="home-item-title">
+                {mark && <span class="home-item-mark">{mark}</span>}
+                <span class="home-item-name">{name}</span>
+                {project.version && <sup>v{project.version}</sup>}
+              </h3>
+              {/*
+                One badge, two things said at once: the silhouette is
+                whether the project is featured, the plates whether it runs
+                in a browser. Printed at the end of the spine, where a
+                label's catalogue number would be.
+              */}
+              {(project.interactive || project.featured) && (
+                <span class="mark-badge home-item-badge">
+                  {project.interactive ? (
+                    <Mark shape={project.featured ? 'star' : 'dot'} />
+                  ) : (
+                    <span class="mark-star" aria-hidden="true">★</span>
                   )}
-                  <span class="home-item-meta">
-                    {project.repo?.archived && <span class="home-item-archived">archived</span>}
-                    <span class="home-item-date">Last change {formatPostDate(project.updated)}</span>
+                  <span class="visually-hidden">
+                    {project.featured && project.interactive
+                      ? 'Featured, and interactive'
+                      : project.featured
+                        ? 'Featured'
+                        : 'Interactive'}
                   </span>
                 </span>
-              </a>
-            );
-          })}
-        </div>
+              )}
+              {/* The back of the case, for anything that cannot turn it
+                  over. The filter draws a picked tag in here too. */}
+              <span class="home-item-copy visually-hidden">
+                <span class="home-item-summary">{project.summary}</span>
+                {subjects.length > 0 && (
+                  <span class="home-item-tags">
+                    {subjects.map((tag) => (
+                      <span class="home-item-tag" data-tag={tag}>{tag}</span>
+                    ))}
+                  </span>
+                )}
+                <span class="home-item-meta">
+                  {project.repo?.archived && <span class="home-item-archived">archived</span>}
+                  <span class="home-item-date">Last change {formatPostDate(project.updated)}</span>
+                </span>
+              </span>
+            </a>
+          );
+        })}
       </div>
     </div>
-
   </main>
   <TapeStage slot="end" />
 </Base>
@@ -311,11 +303,9 @@ function splitMark(title: string): { mark: string | null; name: string } {
 </script>
 
 <script>
-  import { initTapeDeck } from '@/scripts/tape-deck';
   // The 3D is fetched after the page is up, not in front of it: three.js is
   // the heaviest thing on the site, and the rack works as links without it.
   document.addEventListener('astro:page-load', () => {
-    initTapeDeck();
     void import('@/scripts/tape3d').then((m) => m.initTape3d());
   });
 </script>

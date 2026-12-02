@@ -257,36 +257,3 @@
     transition: none;
   }
 }
-
-/*
- * The deck: the top of the rail beside the notes, and the top of the page
- * where the rail has come apart into the stack — the first thing on it, so
- * play is in reach before the sketch it starts.
- */
-.project-deck {
-  min-width: 0;
-  margin-top: var(--page-gutter);
-}
-
-.project-deck .deck {
-  max-width: 30rem;
-}
-
-@media (max-width: 1199.98px) {
-  .project-layout .project-deck {
-    order: -1;
-    margin-top: var(--page-gap);
-  }
-}
-
-/* Above the split the deck heads the rail, level with the notes, and the
-   splash takes the gutter under it. */
-@media (min-width: 1200px) {
-  .project-layout .project-deck {
-    margin-top: 0;
-  }
-
-  .project-layout .post-aside .project-deck + .splash {
-    margin-top: var(--page-gutter);
-  }
-}

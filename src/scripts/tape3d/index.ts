@@ -1,37 +1,31 @@
 /**
- * The rack and the deck in real 3D.
+ * The rack in real 3D.
  *
- * The page keeps its HTML: the rack is still a grid of links, the deck a row
- * of buttons, and CSS still decides where everything is. This draws a model
- * over each of those elements, read from where they are on screen every frame
- * — the wooden organiser over `.home-rack`, a cassette case behind every
- * spine, the deck's body and keys under its buttons — and the HTML goes clear
+ * The page keeps its HTML: the rack is still a grid of links, and CSS still
+ * decides where everything is. This draws a model over it, read from where
+ * each element is on screen every frame — the wooden organiser over
+ * `.home-rack`, a cassette case behind every spine — and the HTML goes clear
  * on top, so a click, a tab, a filter and a screen reader all land on the same
  * things they always did. One CSS pixel is one unit at the screen's plane.
  *
- * Two layers. The rack and the deck are drawn behind the page; a case taken
- * off the shelf moves to a second canvas above a sheet of paper laid over
- * everything else, where it can be turned over, opened, and the tape sent to
- * the deck.
+ * Two layers. The rack is drawn behind the page; a case taken off the shelf
+ * moves to a second canvas above a sheet of paper laid over everything else,
+ * where it can be turned over and opened, and its J-card unfolds into the
+ * project page.
  *
  * Without WebGL none of this starts, and the page is the flat CSS version:
- * the same rack and deck, the spines plain links.
+ * the same rack, the spines plain links.
  */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { navigate } from 'astro:transitions/client';
-import { enableKeys, loadTape, LOADED_KEY } from '@/scripts/tape-deck';
 import {
   CASE,
-  TAPE,
   buildCase,
-  buildDeck,
   buildJCard,
   buildRack,
   fit,
-  keyMat,
   type CaseModel,
-  type DeckModel,
   type JCardModel,
   type RackModel,
 } from './models';
@@ -179,13 +173,6 @@ interface Page {
   rail: number;
   cols: number[];
   gap: number;
-  deckEl: HTMLElement | null;
-  deck: DeckModel | null;
-  keys: HTMLButtonElement[];
-  held: Set<HTMLButtonElement>;
-  slide: number;
-  hideDeckTape: boolean;
-  label: string;
   off: (() => void)[];
 }
 
@@ -214,8 +201,7 @@ function buildPage(): void {
 
   const rackEl = document.querySelector<HTMLElement>('.home-rack');
   const gridEl = document.querySelector<HTMLElement>('[data-project-grid]');
-  const deckEl = document.querySelector<HTMLElement>('[data-deck]');
-  if (!rackEl && !deckEl) return;
+  if (!rackEl) return;
 
   const p: Page = {
     body,
@@ -226,13 +212,6 @@ function buildPage(): void {
     rail: 8,
     cols: [],
     gap: 0,
-    deckEl,
-    deck: null,
-    keys: [],
-    held: new Set(),
-    slide: 0,
-    hideDeckTape: false,
-    label: '',
     off: [],
   };
   page = p;
@@ -289,43 +268,6 @@ function buildPage(): void {
     p.off.push(() => hidden.disconnect());
   }
 
-  if (deckEl) {
-    p.keys = [...deckEl.querySelectorAll<HTMLButtonElement>('.deck-key')];
-    p.deck = buildDeck(p.keys.length);
-    A.scene.add(p.deck.group);
-    for (const key of p.keys) {
-      on(key, 'pointerdown', () => {
-        p.held.add(key);
-        invalidate();
-      });
-      const up = () => {
-        p.held.delete(key);
-        invalidate();
-      };
-      on(key, 'pointerup', up);
-      on(key, 'pointerleave', up);
-    }
-    const watch = new MutationObserver(() => deckChanged(p));
-    watch.observe(deckEl, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['data-loaded', 'data-playing', 'data-ejecting', 'style', 'disabled', 'aria-pressed'],
-      characterData: true,
-      childList: true,
-    });
-    p.off.push(() => watch.disconnect());
-    deckChanged(p);
-    // Arrived from the rack: the tape finishes going in.
-    if (deckEl.hasAttribute('data-arrived')) {
-      p.slide = 1;
-      void wait(120).then(() =>
-        tween(650, (k) => {
-          p.slide = 1 - k;
-        }, ease.out),
-      );
-    }
-  }
-
   const ro = new ResizeObserver(() => measure(p));
   ro.observe(document.body);
   if (rackEl) ro.observe(rackEl);
@@ -346,33 +288,9 @@ function teardownPage(): void {
     page.rack.group.removeFromParent();
     page.rack.dispose();
   }
-  if (page.deck) {
-    page.deck.group.removeFromParent();
-    page.deck.dispose();
-  }
   page.off.forEach((f) => f());
   page = null;
   clearStage();
-  invalidate();
-}
-
-/** The deck's HTML is the deck's state; the model follows it. */
-function deckChanged(p: Page): void {
-  const el = p.deckEl!;
-  const deck = p.deck!;
-  const loaded = el.hasAttribute('data-loaded');
-  const bg = el.style.getPropertyValue('--tape-color').trim();
-  const ink = el.style.getPropertyValue('--tape-ink').trim() || '#fff';
-  const title = el.querySelector('[data-deck-label]')?.textContent?.trim() ?? '';
-  const sig = `${loaded}|${bg}|${ink}|${title}`;
-  if (loaded && bg && sig !== p.label) deck.cassette.setLabel({ title, bg, ink });
-  p.label = sig;
-  deck.cassette.group.visible = loaded && !p.hideDeckTape;
-  if (el.hasAttribute('data-ejecting') && p.slide === 0) {
-    void tween(360, (k) => {
-      p.slide = -k * 1.4;
-    }, ease.in);
-  }
   invalidate();
 }
 
@@ -439,63 +357,15 @@ function syncRack(p: Page): boolean {
   return moving;
 }
 
-let spinAt = 0;
-
-function syncDeck(p: Page, dt: number): boolean {
-  const { deckEl, deck } = p;
-  if (!deckEl || !deck) return false;
-  const d = deckEl.getBoundingClientRect();
-  const near = d.bottom > -100 && d.top < vh + 100;
-  deck.group.visible = near;
-  if (!near) return false;
-
-  const well = deckEl.querySelector('.deck-well')!.getBoundingClientRect();
-  const slot = deckEl.querySelector('[data-deck-slot]')!.getBoundingClientRect();
-  const c = (rect: DOMRect) => [X(rect.left + rect.width / 2), Y(rect.top + rect.height / 2)] as const;
-
-  fit(deck.body, ...c(d), d.width, d.height, 0, 40);
-  fit(deck.plate, ...c(well), well.width, well.height, 3, 3);
-  fit(deck.bay, ...c(slot), slot.width, slot.height, 3.3, 0.6);
-  fit(deck.glass, ...c(slot), slot.width, slot.height, 18, 0.8);
-
-  const k = (slot.width * 0.9) / TAPE.W;
-  const [sx, sy] = c(slot);
-  deck.cassette.group.position.set(sx, sy + p.slide * slot.height, 3.6 + (TAPE.T * k) / 2);
-  deck.cassette.group.scale.setScalar(k);
-
-  p.keys.forEach((key, i) => {
-    const rect = key.getBoundingClientRect();
-    const down = key.getAttribute('aria-pressed') === 'true' || p.held.has(key);
-    const mesh = deck.keys[i];
-    fit(mesh, ...c(rect), rect.width, rect.height, down ? 4 : 9, 12);
-    mesh.material = key.disabled ? keyMat.off : down ? keyMat.pressed : keyMat.live;
-  });
-
-  const playing = deckEl.hasAttribute('data-playing');
-  if (playing) {
-    spinAt += dt;
-    deck.cassette.reels[0].rotation.z = -spinAt * 3.6;
-    deck.cassette.reels[1].rotation.z = -spinAt * 5.2;
-  }
-  return playing;
-}
-
-let last = 0;
-
-function loop(now: number): void {
+function loop(): void {
   requestAnimationFrame(loop);
   if (!A || !B) return;
-  const dt = Math.min(0.1, (now - (last || now)) / 1000);
-  last = now;
   if (!dirty && !tweening() && !busyFrames && !stage) return;
   dirty = false;
   if (innerWidth !== vw || innerHeight !== vh) resize(innerWidth, innerHeight);
 
   let moving = false;
-  if (page) {
-    moving = syncRack(page) || moving;
-    moving = syncDeck(page, dt) || moving;
-  }
+  if (page) moving = syncRack(page);
   busyFrames = moving ? 2 : Math.max(0, busyFrames - 1);
   A.renderer.render(A.scene, camera);
   if (stage || stageDirty) {
@@ -516,7 +386,6 @@ interface Stage {
   opened: boolean;
   maps: { cover: THREE.Texture; back: THREE.Texture; inlay: THREE.Texture };
   jcard: JCardModel | null;
-  flying: THREE.Object3D | null;
   ui: HTMLElement;
   veil: HTMLElement;
   hit: HTMLElement;
@@ -580,7 +449,6 @@ async function pick(spine: Spine): Promise<void> {
     opened: false,
     maps,
     jcard: null,
-    flying: null,
     ui,
     veil,
     hit,
@@ -658,16 +526,7 @@ async function open(): Promise<void> {
   s.opened = true;
   const t = s.spine.tape;
   const model = s.spine.model;
-  const remember = () => {
-    try {
-      sessionStorage.setItem(LOADED_KEY, t.slug);
-    } catch {
-      /* the tape is in all the same */
-    }
-  };
-
   if (reducedMotion()) {
-    remember();
     navigate(t.href);
     return;
   }
@@ -679,35 +538,8 @@ async function open(): Promise<void> {
   await tween(700, (k) => {
     model.lid.rotation.y = -2.55 * k;
   }, ease.back);
-
-  // The cassette lifts out and goes into the deck. The paper over the page
-  // lifts with it, so the deck it is flying to can be seen.
-  const deck = page?.deck;
-  const slotEl = page?.deckEl?.querySelector('[data-deck-slot]');
-  if (deck && slotEl && page) {
-    const cassette = model.cassette.group;
-    cassette.updateMatrixWorld(true);
-    B.scene.attach(cassette);
-    s.flying = cassette;
-    s.veil.classList.remove('is-on');
-    page.hideDeckTape = true;
-    const slot = slotEl.getBoundingClientRect();
-    const k = (slot.width * 0.9) / TAPE.W;
-    const target = {
-      pos: new THREE.Vector3(X(slot.left + slot.width / 2), Y(slot.top + slot.height / 2), 3.6 + (TAPE.T * k) / 2),
-      quat: new THREE.Quaternion(),
-      k,
-    };
-    // Lifted toward the reader first, then carried across.
-    const lift = cassette.position.clone().add(new THREE.Vector3(0, 0, 60));
-    await travel(cassette, { pos: lift, quat: cassette.quaternion.clone(), k: cassette.scale.x }, 300, ease.out);
-    await travel(cassette, target, 900, ease.inOut, 220);
-    cassette.removeFromParent();
-    s.flying = null;
-    page.hideDeckTape = false;
-    loadTape({ slug: t.slug, title: t.title, bg: t.bg, ink: t.ink });
-    enableKeys();
-  }
+  // A beat with it open, the tape in its tray, before the card comes out.
+  await wait(350);
 
   // The J-card comes out of the lid, turns to the reader, and opens like a
   // booklet; the inside spreads until it is the page.
@@ -733,7 +565,6 @@ async function open(): Promise<void> {
   s.veil.classList.add('is-full');
   await travel(card.group, { pos: new THREE.Vector3(0, 0, camera.position.z * 0.55), quat: new THREE.Quaternion(), k: k2 * 2.6 }, 650, ease.in);
 
-  remember();
   navigate(t.href);
 }
 
@@ -803,14 +634,6 @@ function wireStage(): void {
 
   ui.querySelector('[data-tape-open]')?.addEventListener('click', () => void open());
   ui.querySelector('[data-tape-close]')?.addEventListener('click', () => void putBack());
-  ui.querySelector('[data-tape-link]')?.addEventListener('click', () => {
-    if (!stage) return;
-    try {
-      sessionStorage.setItem(LOADED_KEY, stage.spine.tape.slug);
-    } catch {
-      /* fine */
-    }
-  });
   ui.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -828,11 +651,11 @@ function wireStage(): void {
 let listening = false;
 
 /**
- * Draw this page's rack and deck. Resolves false where there is no WebGL,
+ * Draw this page's rack. Resolves false where there is no WebGL,
  * and the page stays as its flat CSS.
  */
 export async function initTape3d(): Promise<boolean> {
-  if (!document.querySelector('.home-rack, [data-deck]')) return false;
+  if (!document.querySelector('.home-rack')) return false;
   if (!ensureLayers()) return false;
   await fontsReady();
   buildPage();
@@ -848,7 +671,7 @@ export async function initTape3d(): Promise<boolean> {
       }
     });
     // Built straight after the swap rather than at page-load, so the frame
-    // the transition fades in to already has the deck in it.
+    // the transition fades in to already has the rack in it.
     document.addEventListener('astro:after-swap', () => {
       if (!A) return;
       buildPage();
@@ -856,7 +679,6 @@ export async function initTape3d(): Promise<boolean> {
       if (page && A) {
         if (innerWidth !== vw || innerHeight !== vh) resize(innerWidth, innerHeight);
         syncRack(page);
-        syncDeck(page, 0);
         A.renderer.render(A.scene, camera);
       }
     });

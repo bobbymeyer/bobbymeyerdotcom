@@ -390,8 +390,7 @@
  *
  * A cassette organiser in wood: a frame round the outside, a divider between
  * every column, and a case in each slot lying on its side with its spine to
- * the room. One column on a phone, three from a tablet, five where the page
- * is wide enough to hold five spines with a name still legible on each.
+ * the room. One column on a phone, three from a tablet, five on a desktop.
  *
  * Filled row by row, so the order on the shelf is the order of the list —
  * newest change first, the archived at the bottom — and reads the way the
@@ -400,40 +399,9 @@
  * Flat. The wood is two tones, the frame and the back of the box behind the
  * cases, and that is all the depth it asks for.
  */
-.home-shelf {
-  display: grid;
-  grid-template-columns: subgrid;
-  grid-column: 1 / -1;
-  row-gap: var(--page-gutter);
-  align-items: start;
-}
-
-.home-deck,
 .home-rack {
   grid-column: 1 / -1;
   min-width: 0;
-}
-
-/* The deck is the sidebar where the page has room for one, and stays in view
-   while the rack scrolls past, so a tape always has somewhere to go. */
-@media (min-width: 1200px) {
-  .home-deck {
-    grid-column: 1;
-    position: sticky;
-    top: var(--page-gutter);
-  }
-
-  .home-rack {
-    grid-column: 2 / -1;
-  }
-}
-
-/* On top, everywhere else, and no wider than a phone: on a tablet a deck
-   the width of the page is a lot of black for three buttons. */
-@media (max-width: 1199.98px) {
-  .home-deck .deck {
-    max-width: 30rem;
-  }
 }
 
 .home-rack {
@@ -457,7 +425,7 @@
   }
 }
 
-@media (min-width: 1600px) {
+@media (min-width: 1200px) {
   .home-index {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }

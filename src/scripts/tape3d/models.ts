@@ -3,9 +3,9 @@
  * case and the cassette at their real sizes — and scaled to the page by
  * whoever places them.
  *
- * The rack and the deck are not drawn to a size of their own: they are built
- * from unit pieces and stretched each frame over the HTML elements they skin,
- * so the page's layout is the model's layout.
+ * The rack is not drawn to a size of its own: it is built from unit pieces
+ * and stretched each frame over the HTML it skins, so the page's layout is
+ * the model's layout.
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -246,59 +246,8 @@ export function buildJCard(cover: THREE.Texture, inlay: THREE.Texture): JCardMod
   };
 }
 
-// ——— The deck ———
-
 /** A unit box, stretched over a rectangle of the page. */
 const unitBox = new THREE.BoxGeometry(1, 1, 1);
-
-export interface DeckModel {
-  group: THREE.Group;
-  body: THREE.Mesh;
-  plate: THREE.Mesh;
-  bay: THREE.Mesh;
-  glass: THREE.Mesh;
-  keys: THREE.Mesh[];
-  cassette: CassetteModel;
-  dispose(): void;
-}
-
-export const keyMat = {
-  live: new THREE.MeshStandardMaterial({ color: 0xe4e4e4, roughness: 0.35, metalness: 0.15 }),
-  pressed: new THREE.MeshStandardMaterial({ color: 0xb9b9b9, roughness: 0.4, metalness: 0.15 }),
-  off: new THREE.MeshStandardMaterial({ color: 0x4a4a4a, roughness: 0.5 }),
-};
-
-export function buildDeck(keyCount: number): DeckModel {
-  const group = new THREE.Group();
-  const body = new THREE.Mesh(unitBox, new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.45, metalness: 0.2 }));
-  const plate = new THREE.Mesh(unitBox, new THREE.MeshStandardMaterial({ color: 0x2c2c2c, roughness: 0.5, metalness: 0.3 }));
-  const bay = new THREE.Mesh(unitBox, new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.8 }));
-  // Smoked glass over the bay: what the reflections are for.
-  const glass = new THREE.Mesh(
-    unitBox,
-    new THREE.MeshStandardMaterial({ color: 0x223038, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22 }),
-  );
-  glass.castShadow = false;
-  const keys = Array.from({ length: keyCount }, () => new THREE.Mesh(unitBox, keyMat.off));
-  const cassette = buildCassette();
-  cassette.group.visible = false;
-  group.add(body, plate, bay, cassette.group, glass, ...keys);
-  shade(group);
-  glass.castShadow = false;
-  return {
-    group,
-    body,
-    plate,
-    bay,
-    glass,
-    keys,
-    cassette,
-    dispose() {
-      cassette.dispose();
-      for (const m of [body, plate, bay, glass]) (m.material as THREE.Material).dispose();
-    },
-  };
-}
 
 // ——— The rack ———
 

@@ -103,10 +103,10 @@ const isContact = path === '/contact' || path.startsWith('/contact/');
     <slot name="head" />
   </head>
   <body>
-    {/* Where the cassette pages draw in 3D — see `src/scripts/tape3d`. Kept
-        across navigations, so the WebGL contexts are made once a visit and
-        a tape can be followed from the rack into the deck on the next page.
-        Empty and inert on every page that has neither. */}
+    {/* Where the index draws its cassette rack in 3D — see
+        `src/scripts/tape3d`. Kept across navigations, so the WebGL contexts
+        are made once a visit rather than on every return to the index.
+        Empty and inert on every other page. */}
     <div class="tape3d-layer" data-tape3d transition:persist="tape3d" aria-hidden="true"></div>
     <header class="site-header">
       <a class="site-lockup" href="/">

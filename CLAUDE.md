@@ -24,7 +24,7 @@ only what this site adds.
   project's splash is how a mark gets its own ground on this site.
 
 - **No shadows is a 2D rule.** Flat design casts nothing. The cassette
-  rack, deck and case in `src/scripts/tape3d` are real 3D, lit by real
+  rack and case in `src/scripts/tape3d` are real 3D, lit by real
   lights, and there shading, reflections and cast shadows are fine: a
   case throws its shadow into the rack and onto the paper it is held
   over. A `box-shadow` or `drop-shadow` on an HTML element is still out.
