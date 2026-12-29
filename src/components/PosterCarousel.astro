@@ -1,0 +1,63 @@
+---
+import { POST_PALETTE } from '@/palette';
+import '@/styles/carousel.css';
+
+/**
+ * A strip of posters drifting left across the whole width of the window.
+ *
+ * Placeholders for now: boxes in the palette's colours, standing in for the
+ * poster designs that will replace them. The set is printed twice, the second
+ * copy hidden from assistive tech, so the strip can slide exactly one set's
+ * width and start over without a seam.
+ */
+const colors = Object.entries(POST_PALETTE)
+  .filter(([name]) => name !== 'paper')
+  .map(([name, color]) => ({ name, color }));
+
+// Twice round the palette, so one set outruns even a very wide window and the
+// strip never shows its end before the second copy arrives.
+const posters = [...colors, ...colors];
+---
+
+<section class="poster-carousel" aria-label="posters" data-poster-carousel>
+  <div class="poster-carousel-track">
+    {[0, 1].map((copy) => (
+      <ul class="poster-carousel-set" aria-hidden={copy === 1 ? 'true' : undefined}>
+        {posters.map((poster) => (
+          <li class="poster-carousel-item">
+            {/*
+              A button per poster, opening it full size. The second copy's
+              are out of the tab order, since that copy is hidden from
+              assistive tech and is only there for the loop.
+            */}
+            <button
+              type="button"
+              class="poster-carousel-open"
+              style={`--poster-color: ${poster.color}`}
+              data-poster-open
+              tabindex={copy === 1 ? -1 : undefined}
+            >
+              <span class="visually-hidden">open {poster.name} full size</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    ))}
+  </div>
+
+  {/*
+    One dialog for every poster: opening one paints its colour in. A native
+    dialog brings the backdrop, Esc, focus held inside and returned to the
+    button after, which is everything a modal owes and nothing to write.
+  */}
+  <dialog class="poster-modal" aria-label="poster" data-poster-modal>
+    <button type="button" class="poster-modal-close" data-poster-close>close</button>
+    <div class="poster-modal-poster" data-poster-full></div>
+  </dialog>
+</section>
+
+<script>
+  import { initPosterCarousel } from '@/scripts/poster-carousel';
+  document.addEventListener('astro:page-load', initPosterCarousel);
+  initPosterCarousel();
+</script>

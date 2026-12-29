@@ -29,28 +29,8 @@
 
   --line-height: 1.5;
 
-  /* The ground.
-   *
-   * Stark white was doing nothing for the page, and a tint from outside the
-   * site would have been a second idea to defend. This is the mark's own inks
-   * instead: white where the page starts, cyan settling in through the
-   * middle, magenta by the end of it. The same two plates as the dot, at a
-   * strength you notice mostly by taking it away.
-   *
-   * The stops sit nine levels off white at their furthest. There is a floor
-   * under this and it is not taste: a gradient is dithered, but past about
-   * three levels the dither runs out and the wash breaks into visible
-   * horizontal bands — measured down a 900px column, three levels gives flat
-   * runs of 100px. Six is still smooth and is about as faint as this can go;
-   * nine leaves some room.
-   *
-   * Painted on the root, and deliberately not fixed to the viewport. The
-   * root's box is the whole document, so a long project page travels the
-   * gradient as it is read — opening white, cooling mid-way, warming as it
-   * runs out — where a fixed wash hands every screen the same slice and stops
-   * meaning anything over a five thousand pixel readme.
-   */
-  --ground: linear-gradient(#ffffff 0%, #f6fafc 55%, #fcf6fa 100%);
+  /* The ground: a 20% tint of black, flat, the whole length of the page. */
+  --ground: #cccccc;
 }
 
 *,
@@ -98,7 +78,7 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: Archivo, sans-serif;
+  font-family: Outfit, Archivo, sans-serif;
   font-weight: 600;
   margin: 0;
   letter-spacing: -0.025em;
@@ -755,16 +735,16 @@ sup {
     --page-cols: 4;
     --page-inline: var(--page-gutter);
   }
+
+  body {
+    max-width: 80rem;
+    margin-inline: auto;
+  }
 }
 
 @media (min-width: 1600px) {
   :root {
     --page-inline: calc(var(--page-gutter) * 2);
-  }
-
-  body {
-    max-width: 96rem;
-    margin-inline: auto;
   }
 }
 

@@ -14,12 +14,6 @@ only what this site adds.
   mention him — image alt text, a sentence — is ordinary prose and
   capitalises normally.
 
-  One line breaks that rule on purpose: the opening statement on
-  the about page at `/`, which reads `Bobby Meyer. Based in Ojai, California.` That
-  is the formal statement of who this is rather than a piece of chrome,
-  so it is typed out in full and capitalised, and it is the only place
-  on the site that does so.
-
 - **Shadows over artwork**: the disc under the mark on an interactive
   project's splash is how a mark gets its own ground on this site.
 

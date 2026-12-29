@@ -1,9 +1,95 @@
+/* The name, as large as the measure allows. Sized in container units off the
+   layout's own width, so it fills the line at any width: 18.2cqi is Outfit
+   600's advance for the name at this tracking, measured from the font, with a
+   hair to spare. Magenta multiplied, so where it crosses the portrait the
+   photograph darkens through it the way a second plate would. */
+.about-layout {
+  container-type: inline-size;
+}
+
+.about-name {
+  grid-column: 1 / -1;
+  position: relative;
+  z-index: 1;
+  margin: var(--page-gap) 0 var(--page-gap);
+  color: var(--ink-magenta);
+  font-size: 18.2cqi;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 0.8;
+  white-space: nowrap;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* The portrait, cut from its wall, sits back a little from the type. */
+.about-layout .page-photo img {
+  opacity: 0.8;
+}
+
+/* Two thirds copy, one third portrait. The statement and the name share the
+   first row, the name across both columns, and the portrait starts level
+   with the statement, so the name runs across the photograph. */
+@media (min-width: 1200px) {
+  .about-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    column-gap: var(--page-gap);
+  }
+
+  /* Dropped to cross the portrait about half way down. The portrait is a
+     third of the layout wide at 2:3, so half its height is a quarter of the
+     layout's width; less half the name's own line, that is 18cqi. */
+  .about-name {
+    grid-row: 1;
+    margin-top: calc(var(--page-gutter) + 18cqi);
+  }
+
+  /* The statement shares the name's row and sits on top of it, so the
+     name's drop is measured from the portrait and not from however long the
+     statement runs. Its bottom margin is the name's line, 0.8 of 18.2cqi,
+     and a gap above the name's ascenders. */
+  .about-layout .about-statement {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+    margin-bottom: calc(14.56cqi + var(--page-gap) * 3);
+  }
+
+  .about-layout .post-main {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .about-layout .post-aside {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .about-layout .page-photo {
+    margin-top: var(--page-gutter);
+  }
+}
+
 /* The opening statement carries the page, so it is set a size up from the
-   body and given a measure of its own. */
+   body and given a measure of its own. It stands above the name, in the
+   space the name leaves when it drops. */
 .about-statement {
+  grid-column: 1 / -1;
+  margin-top: var(--page-gutter);
+  margin-bottom: var(--page-gap);
   max-width: 32em;
-  font-size: var(--font-size-h4);
+  font-size: var(--font-size-h3);
   line-height: 1.35;
+}
+
+.about-statement strong {
+  font-weight: 700;
+}
+
+/* The introduction opens the copy under the name, at the body’s size and
+   a reading measure of its own. */
+.about-intro {
+  max-width: 40em;
 }
 
 .about-interests {
