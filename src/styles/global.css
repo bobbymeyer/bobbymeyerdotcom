@@ -41,18 +41,20 @@
                   letter of each page's name.
      Tried before: Outfit 600, 18.2cqi at -0.05em, baseline 0.03, descender
      0.202, b and p 0.058, c 0.026; Instrument Serif 400, 25.2cqi at
-     -0.045em, baseline 0.06, descender 0.205, b 0.005, p 0.012, c 0.023.
-     Neither serif has a bold, and none is faked. */
-  --font-display: 'Young Serif', Georgia, serif;
-  --heading-weight: 400;
-  --display-weight: 400;
-  --display-size: 16.9cqi;
+     -0.045em, baseline 0.06, descender 0.205, b 0.005, p 0.012, c 0.023;
+     Young Serif 400, 16.9cqi at -0.045em, baseline 0.06, descender 0.2,
+     b 0.005, p 0.01, c 0.03. Neither has a bold, and none is faked.
+     Libre Caslon Condensed is measured at 600. */
+  --font-display: 'Libre Caslon Condensed', Georgia, serif;
+  --heading-weight: 600;
+  --display-weight: 600;
+  --display-size: 20.8cqi;
   --display-tracking: -0.045em;
-  --display-baseline: 0.06;
-  --display-descender: 0.2;
-  --display-lsb-b: 0.005em;
-  --display-lsb-p: 0.01em;
-  --display-lsb-c: 0.03em;
+  --display-baseline: 0.0195;
+  --display-descender: 0.247;
+  --display-lsb-b: 0em;
+  --display-lsb-p: 0.011em;
+  --display-lsb-c: 0.031em;
   /* How far a descender hangs below the foot of a title's line box. In cqi,
      so it resolves against whichever container the title is measured in. */
   --display-drop: calc((var(--display-descender) - var(--display-baseline)) * var(--display-size));
