@@ -69,7 +69,10 @@
    the taller, the grid would share the difference out between those rows
    and open gaps in the text. */
 @media (min-width: 640px) {
-  .about-layout {
+  /* Both classes, to outrank post.css's subgrid on `.post-layout`: the build
+     splits post.css into a chunk shared with the posts, and that chunk is
+     linked after this page's own, so at equal weight its columns win. */
+  .post-layout.about-layout {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     grid-template-rows: auto auto auto;
     column-gap: var(--page-gap);
