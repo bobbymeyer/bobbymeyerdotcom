@@ -70,7 +70,24 @@ function teardown() {
   instance = null;
 }
 
-export async function initAlbers() {
+let starting: Promise<void> | null = null;
+
+/**
+ * Start the sketch, once. The page calls this directly and again on
+ * `astro:page-load`, which the client router fires on the first load too —
+ * and both calls used to get past the `instance` check, which is only set
+ * once the loads come back, so on a cold cache two canvases were made. A
+ * call while a start is in flight now waits on that start instead of
+ * beginning another.
+ */
+export function initAlbers(): Promise<void> {
+  starting ??= start().finally(() => {
+    starting = null;
+  });
+  return starting;
+}
+
+async function start() {
   const container = document.getElementById('albers-container');
   if (!container || instance) return;
 
@@ -90,9 +107,12 @@ export async function initAlbers() {
 
   const p5 = (window as any).p5;
   const albersSketch = (window as any).albersSketch;
-  if (!p5 || !albersSketch || !document.getElementById('albers-container')) return;
+  // The reader may have left during the load, or left and come back to a
+  // fresh container; the one on the page now gets the canvas, whichever it is.
+  const current = document.getElementById('albers-container');
+  if (!p5 || !albersSketch || !current || instance) return;
 
-  instance = new p5(albersSketch, container);
+  instance = new p5(albersSketch, current);
 }
 
 // The client router swaps the DOM without a full reload; tear the sketch down

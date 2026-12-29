@@ -62,7 +62,23 @@ function teardown() {
   live = null;
 }
 
-export async function initTreegen() {
+let starting: Promise<void> | null = null;
+
+/**
+ * Start the tool, once. The page calls this directly and again on
+ * `astro:page-load`, which the client router fires on the first load too,
+ * and both calls used to get past the check below, which is only set once
+ * the load comes back — so on a cold cache it started twice. A call while a
+ * start is in flight now waits on that start instead of beginning another.
+ */
+export function initTreegen(): Promise<void> {
+  starting ??= start().finally(() => {
+    starting = null;
+  });
+  return starting;
+}
+
+async function start() {
   if (!document.getElementById('treegen') || live) return;
 
   // A retry after a failed load starts from a clean container.
@@ -82,7 +98,7 @@ export async function initTreegen() {
   }
 
   // The page may have changed under us during the load.
-  if (!document.getElementById('treegen')) return;
+  if (!document.getElementById('treegen') || live) return;
   mod.initTreegen();
   live = mod;
 }

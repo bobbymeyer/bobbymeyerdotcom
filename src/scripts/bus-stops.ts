@@ -62,7 +62,23 @@ function teardown() {
   instance = null;
 }
 
-export async function initBusStops() {
+let starting: Promise<void> | null = null;
+
+/**
+ * Start the sketch, once. The page calls this directly and again on
+ * `astro:page-load`, which the client router fires on the first load too,
+ * and both calls used to get past the check below, which is only set once
+ * the load comes back — so on a cold cache it started twice. A call while a
+ * start is in flight now waits on that start instead of beginning another.
+ */
+export function initBusStops(): Promise<void> {
+  starting ??= start().finally(() => {
+    starting = null;
+  });
+  return starting;
+}
+
+async function start() {
   const container = document.getElementById('song-container');
   if (!container || instance) return;
 
@@ -83,8 +99,10 @@ export async function initBusStops() {
   }
 
   const p5 = (window as any).p5;
-  // Guard against navigating away while p5 was loading.
-  if (!p5 || !document.getElementById('song-container')) return;
+  // The reader may have left while p5 was loading, or left and come back to a
+  // fresh container; the one on the page now gets the sketch.
+  const current = document.getElementById('song-container');
+  if (!p5 || !current || instance) return;
 
   const samples: any[] = [];
   const ffts: any[] = [];
@@ -219,7 +237,7 @@ export async function initBusStops() {
     };
   };
 
-  instance = new p5(sketch, container);
+  instance = new p5(sketch, current);
 }
 
 // The client router swaps the DOM without a full reload; tear the sketch down
