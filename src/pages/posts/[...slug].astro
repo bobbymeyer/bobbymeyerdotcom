@@ -4,6 +4,7 @@ import Base from '@/layouts/Base.astro';
 import Timeline from '@/components/Timeline.astro';
 import { projectEntries, type ProjectEntry } from '@/lib/project-entries';
 import { formatPostDate } from '@/utils/format-post-date';
+import { withoutMark } from '@/utils/without-mark';
 import '@/styles/post.css';
 import '@/styles/project.css';
 
@@ -41,13 +42,10 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
     class="post project"
     style={`--post-color: ${project.bg}`}
     data-archived={project.repo?.archived ? '' : undefined}
+    data-interactive={project.interactive ? '' : undefined}
   >
     <div class="post-layout project-layout">
       <header class="project-header">
-        <h1 transition:name={`title-${project.slug}`}>
-          {project.title}{project.version && <sup>v{project.version}</sup>}
-        </h1>
-        {project.repo?.archived && <p class="archived-note">archived</p>}
         <p class="post-date">
           {formatPostDate(project.published)}
           {/* A post that has not changed since it went up has one date, not
@@ -56,7 +54,18 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
             <span class="post-updated">updated {formatPostDate(project.updated)}</span>
           )}
         </p>
-        <p class="post-summary" transition:name={`summary-${project.slug}`}>{project.summary}</p>
+        <p class="display-lede project-lede" transition:name={`summary-${project.slug}`}>{project.summary}</p>
+        {project.repo?.archived && <p class="archived-note">archived</p>}
+        {/* The name as the other pages set theirs, without the emoji its
+            title opens with, fitted to the header's width (see
+            fit-title.ts). The content below is pulled up over its foot. */}
+        <h1
+          class="display-title project-title"
+          data-fit-title
+          transition:name={`title-${project.slug}`}
+        >
+          {withoutMark(project.title)}{project.version && <sup>v{project.version}</sup>}
+        </h1>
       </header>
 
       <aside class="post-aside">
@@ -121,9 +130,35 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
           </article>
         )}
       </div>
+
+      {/*
+        A sketch in the note runs under the text, the whole width of the
+        layout: the note opens with its container, and the script after this
+        moves it here before the page is painted, so the note's prose and the
+        readme come first and the rail stays beside them. Inline and in place,
+        so it runs as the page is parsed and again on every swap.
+      */}
+      {project.interactive && (
+        <Fragment>
+          <div class="project-sketch" data-project-sketch></div>
+          <script is:inline>
+            (() => {
+              const slot = document.querySelector('[data-project-sketch]');
+              const sketch = document.querySelector('.project-note > div[id]:first-child');
+              if (slot && sketch) slot.append(sketch);
+            })();
+          </script>
+        </Fragment>
+      )}
     </div>
   </main>
 </Base>
+
+<script>
+  import { initFitTitles } from '@/scripts/fit-title';
+  document.addEventListener('astro:page-load', initFitTitles);
+  initFitTitles();
+</script>
 
 <script>
   import { initPostLayout } from '@/scripts/post-layout';

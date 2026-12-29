@@ -13,14 +13,60 @@
   row-gap: var(--page-gap);
 }
 
-/* The header names the project and runs the full width of the layout — the
-   first thing on the page, over one rule, with the three zones (or, stacked,
-   the splash) beneath it. */
+/* The header names the project and runs the full width of the layout, with
+   the three zones (or, stacked, the splash) beneath it: the date, the
+   summary under it, then the name set as the other pages set theirs, a
+   `.display-title` in the cyan of the projects section, multiplied onto the
+   ground. The header is the container the name is measured against. */
 .project-header {
   grid-column: 1 / -1;
+  container-type: inline-size;
   padding-top: var(--page-gap);
-  padding-bottom: var(--page-gap);
-  border-bottom: 1px solid #000;
+}
+
+.post .project-header .post-date {
+  margin-top: 0;
+}
+
+.project-header .project-lede {
+  margin: var(--page-gap) 0 0;
+}
+
+/* The full width of the header: fit-title.ts measures the name and sets
+   `--fit-size`, a share of the header's width — one line across it, or, for
+   a name too long for that at the other pages' size, that size wrapped
+   between words. Until it has, the other pages' size, wrapping. Pulled left
+   by the b's side bearing as about's is; names start on other letters, whose
+   bearings are within a pixel or so of it at most sizes. Two classes, so it
+   outranks `.display-title` whichever order the build links the sheets in.
+
+   What follows is pulled up under its foot: a negative margin brings the
+   page up to 0.15em above its baseline, and the name is printed over it,
+   multiplied, the clicks passing through to the page. */
+.project-header .project-title {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+  margin: var(--page-gap) 0 calc(-0.15em - var(--display-baseline) * 1em)
+    calc(-1 * var(--display-lsb-b));
+  font-size: var(--fit-size, var(--display-size));
+  white-space: normal;
+  color: var(--ink-cyan);
+}
+
+/* Fitted to the pixel, so a rounding error must not push its last word down. */
+.project-header .project-title[data-fit-one-line] {
+  white-space: nowrap;
+}
+
+/* The version, at the size of the lede, hung in the top corner of the name
+   rather than after it, so the name alone is what fills the width. */
+.project-title sup {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: var(--font-size-h4);
+  letter-spacing: 0;
 }
 
 /* Inside the aside now, under the facts, with the gutter between them that
@@ -118,6 +164,29 @@
      did that here would run under them. It stays in its column. */
   .project-layout .post-article table {
     width: 100%;
+  }
+}
+
+/*
+ * A sketch, moved out of the note into a row of its own under the text (see
+ * the project page): the whole width of the layout, after the note, the
+ * readme and the rail beside them, and below the split after the merges as
+ * well. A note that links to its sketch rather than running it leaves the
+ * row empty.
+ */
+.project-sketch {
+  grid-column: 1 / -1;
+  order: 2;
+  margin-top: var(--page-gutter);
+}
+
+.project-sketch:empty {
+  display: none;
+}
+
+@media (min-width: 1200px) {
+  .project-layout .project-sketch {
+    grid-row: 3;
   }
 }
 

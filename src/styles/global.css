@@ -29,6 +29,36 @@
 
   --line-height: 1.5;
 
+  /* The heading face, and what the display titles' alignment is measured
+     from. Trying a face is this block: its family and weights, the size that
+     fits "bobby meyer" to the layout at its tracking, and four measurements
+     off the font file, each in em of the title's size —
+       baseline   the baseline's height above the foot of a 0.8 line
+                  box, (0.8 - ascent + descent) / 2 off the font's
+                  metrics;
+       descender  how far the p reaches below the baseline;
+       lsb-*      the space a letter carries before its ink, for the first
+                  letter of each page's name.
+     Tried before: Outfit 600, 18.2cqi at -0.05em, baseline 0.03, descender
+     0.202, b and p 0.058, c 0.026; Instrument Serif 400, 25.2cqi at
+     -0.045em, baseline 0.06, descender 0.205, b 0.005, p 0.012, c 0.023;
+     Young Serif 400, 16.9cqi at -0.045em, baseline 0.06, descender 0.2,
+     b 0.005, p 0.01, c 0.03. Neither has a bold, and none is faked.
+     Libre Caslon Condensed is measured at 600. */
+  --font-display: 'Libre Caslon Condensed', Georgia, serif;
+  --heading-weight: 600;
+  --display-weight: 600;
+  --display-size: 20.8cqi;
+  --display-tracking: -0.045em;
+  --display-baseline: 0.0195;
+  --display-descender: 0.247;
+  --display-lsb-b: 0em;
+  --display-lsb-p: 0.011em;
+  --display-lsb-c: 0.031em;
+  /* How far a descender hangs below the foot of a title's line box. In cqi,
+     so it resolves against whichever container the title is measured in. */
+  --display-drop: calc((var(--display-descender) - var(--display-baseline)) * var(--display-size));
+
   /* The ground: a 20% grey, flat, the whole length of the page, warmed a
      touch — a few points off the blue, not toward cream. */
   --ground: #cdcac5;
@@ -79,10 +109,10 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: Outfit, Archivo, sans-serif;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-weight: var(--heading-weight);
   margin: 0;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.04em;
 }
 
 /*
@@ -96,12 +126,15 @@ h1, h2, h3, h4, h5, h6 {
  * layout's edge.
  */
 .display-title {
-  font-size: 18.2cqi;
-  font-weight: 600;
-  letter-spacing: -0.05em;
+  font-size: var(--display-size);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
   line-height: 0.8;
   white-space: nowrap;
   mix-blend-mode: multiply;
+  /* Held back from full strength, so the name is printed under the page
+     rather than shouted over it. */
+  opacity: 0.75;
 }
 
 /* The line a page's name carries: a size up from the body, on a measure of
