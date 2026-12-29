@@ -39,22 +39,20 @@
        descender  how far the p reaches below the baseline;
        lsb-*      the space a letter carries before its ink, for the first
                   letter of each page's name.
-     Outfit 600: 18.2cqi at -0.05em; baseline 0.03, descender 0.202, b and p
-     0.058, c 0.026. */
-  --font-display: 'Instrument Serif', Georgia, serif;
+     Tried before: Outfit 600, 18.2cqi at -0.05em, baseline 0.03, descender
+     0.202, b and p 0.058, c 0.026; Instrument Serif 400, 25.2cqi at
+     -0.045em, baseline 0.06, descender 0.205, b 0.005, p 0.012, c 0.023.
+     Neither serif has a bold, and none is faked. */
+  --font-display: 'Young Serif', Georgia, serif;
   --heading-weight: 400;
   --display-weight: 400;
-  --display-size: 25.2cqi;
+  --display-size: 16.9cqi;
   --display-tracking: -0.045em;
   --display-baseline: 0.06;
-  --display-descender: 0.205;
+  --display-descender: 0.2;
   --display-lsb-b: 0.005em;
-  --display-lsb-p: 0.012em;
-  --display-lsb-c: 0.023em;
-  /* The face has no bold, so weight is added by stroking each letter in its
-     own ink: an even thickening, where the browser's synthesised bold
-     smears. 0 for none. */
-  --heading-stroke: 0.025em;
+  --display-lsb-p: 0.01em;
+  --display-lsb-c: 0.03em;
   /* How far a descender hangs below the foot of a title's line box. In cqi,
      so it resolves against whichever container the title is measured in. */
   --display-drop: calc((var(--display-descender) - var(--display-baseline)) * var(--display-size));
@@ -111,7 +109,6 @@ body {
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
   font-weight: var(--heading-weight);
-  -webkit-text-stroke: var(--heading-stroke) currentColor;
   margin: 0;
   letter-spacing: -0.04em;
 }
