@@ -56,9 +56,9 @@ them together answered none of them well.
   framework, not a library, not a file format, not a hosting platform.
   If a new note wants to say it is a Rails app, that is `stack:
   [rails]` and nothing else. This is settled, not a preference — the
-  two vocabularies are counted separately, set out separately on
-  about, and filtered as separate groups on the index, and a tool
-  in `tags` lands in the wrong one of each.
+  two vocabularies are counted separately and filtered as separate
+  groups on the index, and a tool in `tags` lands in the wrong one of
+  each, and on about's list of interests besides.
 
 Both are lowercase, and a stack is set language first. Set a thing as
 it calls itself — `p5`, not `p5.js`
@@ -67,10 +67,9 @@ or `ts`, so neither of the pair looks abbreviated beside the other.
 Reuse a name before inventing one: four names used three times each
 say something, twelve used once each say nothing.
 
-Where they surface: about (`/`) runs one tally of each, the subjects under
-"This site documents my … interests" and the tools under "I have …
-been building with"; the index filter has a group for each, "about" and
-"built with", beside "what" for the kinds and marks. A card prints its
+Where they surface: about (`/`) tallies the subjects under "This site
+documents my … interests"; the index filter has a group for each,
+"about" and "built with", beside "what" for the kinds and marks. A card prints its
 subjects only.
 
 ## Contact

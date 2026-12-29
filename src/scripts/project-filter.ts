@@ -4,7 +4,7 @@
  * Several tags at once cannot be a static page — there are 2^n of those — so
  * this is the one piece of the site that filters at runtime. Everything it
  * does is a convenience over a page that is already complete: with scripting
- * off the dropdown does nothing and every project is listed and reachable;
+ * off the filter does nothing and every project is listed and reachable;
  * the only thing missing is the narrowing. A link from about carries the
  * same `?tags=` query, so there is one filtered view of the projects and one
  * code path that produces it.
@@ -32,12 +32,6 @@ declare global {
 }
 
 const PARAM = 'tags';
-
-/** How long a panel the address bar opened stays up before it withdraws. */
-const DISMISS_AFTER_MS = 2000;
-
-/** The panel's opacity transition in home.css, which the close has to wait out. */
-const FADE_MS = 400;
 
 function selectedTags(boxes: HTMLInputElement[]): string[] {
   return boxes.filter((box) => box.checked).map((box) => box.value);
@@ -138,7 +132,7 @@ function apply(
 
     // `hidden` rather than a class, so a filtered-out card leaves the
     // accessibility tree and the tab order as well as the page. It needs a
-    // rule of its own in home.css: `.home-item` sets `display: flex`, which
+    // rule of its own in home.css: `.home-item` sets `display: grid`, which
     // beats the user agent's `[hidden]` on equal specificity and source order.
     card.toggleAttribute('hidden', !shown);
 
@@ -185,7 +179,7 @@ function tagsFromSearch(search: string): string[] {
 }
 
 interface Parts {
-  filter: HTMLDetailsElement;
+  filter: HTMLElement;
   boxes: HTMLInputElement[];
   state: HTMLElement | null;
   empty: HTMLElement | null;
@@ -200,7 +194,7 @@ interface Parts {
  * see `initFilterPreSwap` below. On the live document it is the same lookup.
  */
 function partsOf(root: ParentNode): Parts | null {
-  const filter = root.querySelector<HTMLDetailsElement>('[data-project-filter]');
+  const filter = root.querySelector<HTMLElement>('[data-project-filter]');
   const grid = root.querySelector<HTMLElement>('[data-project-grid]');
   if (!filter || !grid) return null;
 
@@ -224,8 +218,8 @@ function partsOf(root: ParentNode): Parts | null {
  * `astro:before-swap` hands it the incoming document while there is still time
  * to set it right.
  *
- * It paints and nothing else. The wiring, and the panel's withdrawal, belong
- * to `initProjectFilter`, which runs on the other side of the swap.
+ * It paints and nothing else. The wiring belongs to `initProjectFilter`,
+ * which runs on the other side of the swap.
  */
 export function initFilterPreSwap(): void {
   // `document` outlives a swap, so a second registration would narrow the
@@ -241,10 +235,6 @@ export function initFilterPreSwap(): void {
     const tags = tagsFromSearch(swap.to?.search ?? '');
     for (const box of parts.boxes) box.checked = tags.includes(box.value);
     apply(parts.cards, parts.boxes, parts.state, parts.empty, tags);
-
-    // Open it here too, so the panel is there in the first painted frame
-    // rather than appearing under the reader a moment later.
-    if (tags.length > 0) parts.filter.open = true;
   });
 }
 
@@ -263,64 +253,45 @@ export function initProjectFilter(): void {
   const { boxes, state, empty, cards } = found;
 
   /*
-   * A panel the address bar opened rather than the reader: following a tag
-   * link from about lands here with the dropdown up, showing which tags came
-   * in with the link. That is the answer to "what am I looking at", and once
-   * it has been read the panel is in the way of the grid it was explaining —
-   * it is laid *over* the cards — so it withdraws on its own. A panel the
-   * reader opened stays open, as it should.
-   *
-   * Anyone who reaches for it calls the whole thing off: pointer in, focus in,
-   * a box ticked, or the summary pressed. Fading out from under somebody who
-   * is using the thing would be worse than never getting out of the way.
-   *
-   * `open` is a boolean and cannot be transitioned, so the fade and the close
-   * are two steps: CSS takes the panel to nothing, and the <details> shuts
-   * once it has, which is what FADE_MS is waiting for.
+   * The panel is a disclosure: the `filter` button beside the lede opens it,
+   * and it slides down in the page's flow, carrying the list down with it.
+   * Shut, it is inert as well as collapsed, so nothing in it can be tabbed
+   * to. The button is hidden until this runs, since without it the button
+   * would open nothing.
    */
+  const toggle = document.querySelector<HTMLButtonElement>('[data-filter-toggle]');
+  const clip = filter.querySelector<HTMLElement>('[data-filter-clip]');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let fadeTimer = 0;
-  let closeTimer = 0;
 
-  const cancelDismiss = () => {
-    window.clearTimeout(fadeTimer);
-    window.clearTimeout(closeTimer);
-    filter.removeAttribute('data-dismissing');
+  const isOpen = () => filter.hasAttribute('data-open');
+  const setOpen = (open: boolean) => {
+    filter.toggleAttribute('data-open', open);
+    // Clipped while it slides, and let go once it is all the way open, so
+    // nothing in it — the sticky "show N projects" bar — is held inside the
+    // clip. With no motion there is no slide to wait for.
+    filter.toggleAttribute('data-settled', open && reduceMotion);
+    if (clip) clip.inert = !open;
+    toggle?.setAttribute('aria-expanded', String(open));
   };
 
-  const dismissLater = () => {
-    fadeTimer = window.setTimeout(() => {
-      filter.setAttribute('data-dismissing', '');
-      closeTimer = window.setTimeout(
-        () => {
-          filter.open = false;
-          filter.removeAttribute('data-dismissing');
-        },
-        reduceMotion ? 0 : FADE_MS,
-      );
-    }, DISMISS_AFTER_MS);
-  };
-
-  for (const event of ['pointerenter', 'pointerdown', 'focusin', 'change'] as const) {
-    filter.addEventListener(event, cancelDismiss);
-  }
-
-  // Shut by hand during the wait. Opening it is a toggle too, so this only
-  // acts on the closing one — and our own close has already cleared both
-  // timers by the time it fires.
-  filter.addEventListener('toggle', () => {
-    if (!filter.open) cancelDismiss();
+  filter.addEventListener('transitionend', (event) => {
+    if (event.target === filter && isOpen()) filter.setAttribute('data-settled', '');
   });
 
+  if (toggle) {
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => setOpen(!isOpen()));
+  }
+
   // Arriving with a selection already in the address bar — a shared link, a
-  // reload, or a tag link from about.
+  // reload, or a tag link from about — ticks the boxes and narrows the list.
+  // The panel stays shut: it would push the list down to explain a narrowing
+  // the chips in the row already say.
   const fromUrl = tagsFromSearch(window.location.search);
 
   if (fromUrl.length > 0) {
     const wanted = new Set(fromUrl);
     for (const box of boxes) box.checked = wanted.has(box.value);
-    filter.open = true;
-    dismissLater();
   }
 
   const refresh = () => {
@@ -350,10 +321,9 @@ export function initProjectFilter(): void {
   if (done) {
     done.hidden = false;
     done.addEventListener('click', () => {
-      filter.open = false;
-      const summary = filter.querySelector<HTMLElement>('summary');
-      summary?.closest('.home-head')?.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
-      summary?.focus({ preventScroll: true });
+      setOpen(false);
+      document.querySelector('.home-head')?.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+      toggle?.focus({ preventScroll: true });
     });
   }
 
@@ -364,7 +334,7 @@ export function initProjectFilter(): void {
     if ((event.target as Element).closest('[data-filter-clear]')) {
       for (const box of boxes) box.checked = false;
       refresh();
-      filter.querySelector<HTMLElement>('summary')?.focus();
+      toggle?.focus();
       return;
     }
 
@@ -375,42 +345,25 @@ export function initProjectFilter(): void {
     for (const box of boxes) if (box.value === tag) box.checked = false;
     refresh();
     const left = state.querySelectorAll<HTMLElement>('[data-filter-remove]');
-    (left[Math.min(at, left.length - 1)] ?? filter.querySelector<HTMLElement>('summary'))?.focus();
+    (left[Math.min(at, left.length - 1)] ?? toggle)?.focus();
   });
 
-  // The panel is laid over the grid, so it has to be dismissable the way
-  // anything laid over a page is: click away from it, or press Escape. A
-  // <details> does neither on its own.
-  // The chips in the row are part of the filter too: taking a tag off there
-  // with the panel up should not also shut it. Asked of the event's path, not
-  // of `contains`, because by the time the click reaches the document the
-  // chip pressed has already been rebuilt away and is in nothing at all.
-  const closeOnOutside = (event: MouseEvent) => {
-    const path = event.composedPath();
-    if (!filter.open || path.includes(filter) || (state && path.includes(state))) return;
-    filter.open = false;
-  };
-
+  // Escape shuts it, and puts focus back on the button that opened it rather
+  // than leaving it on something that has just been collapsed away.
   const closeOnEscape = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || !filter.open) return;
-    filter.open = false;
-    // Focus followed the pointer into the panel; put it back on the control
-    // that opened it rather than dropping it at the top of the document.
-    filter.querySelector<HTMLElement>('summary')?.focus();
+    if (event.key !== 'Escape' || !isOpen()) return;
+    setOpen(false);
+    toggle?.focus();
   };
 
-  document.addEventListener('click', closeOnOutside);
   document.addEventListener('keydown', closeOnEscape);
 
-  // The client router swaps the document without unloading it, so these would
-  // otherwise stack up one pair per visit.
+  // The client router swaps the document without unloading it, so this would
+  // otherwise stack up one per visit.
   document.addEventListener(
     'astro:before-swap',
     () => {
-      document.removeEventListener('click', closeOnOutside);
       document.removeEventListener('keydown', closeOnEscape);
-      // A withdrawal still on the clock would fire against a detached panel.
-      cancelDismiss();
     },
     { once: true },
   );

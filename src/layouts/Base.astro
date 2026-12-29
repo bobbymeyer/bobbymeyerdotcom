@@ -62,7 +62,7 @@ const isContact = path === '/contact' || path.startsWith('/contact/');
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     {/* The ground this page opens on — see `--ground`. Safari paints the bar
         above the page with it, so the chrome starts where the paper does. */}
-    <meta name="theme-color" content="#cccccc" />
+    <meta name="theme-color" content="#cdcac5" />
     <link rel="canonical" href={canonicalURL} />
     <meta name="description" content={description} />
     <meta property="og:type" content={ogType} />
@@ -121,22 +121,6 @@ const isContact = path === '/contact' || path.startsWith('/contact/');
       </a>
       <nav class="site-header-nav" aria-label="Site">
         <a
-          href="/projects"
-          aria-current={isIndex ? 'page' : isProjects ? 'true' : undefined}
-        >
-          <span class="site-accent-slot" aria-hidden="true">
-            {isProjects && (
-              <span
-                class="site-accent site-accent--projects"
-                aria-hidden="true"
-                transition:name="site-accent"
-                transition:animate="fade"
-              >●</span>
-            )}
-          </span>
-          <span class="site-nav-label">projects</span>
-        </a>
-        <a
           href="/"
           aria-current={isAbout ? 'page' : undefined}
         >
@@ -151,6 +135,22 @@ const isContact = path === '/contact' || path.startsWith('/contact/');
             )}
           </span>
           <span class="site-nav-label">about</span>
+        </a>
+        <a
+          href="/projects"
+          aria-current={isIndex ? 'page' : isProjects ? 'true' : undefined}
+        >
+          <span class="site-accent-slot" aria-hidden="true">
+            {isProjects && (
+              <span
+                class="site-accent site-accent--projects"
+                aria-hidden="true"
+                transition:name="site-accent"
+                transition:animate="fade"
+              >●</span>
+            )}
+          </span>
+          <span class="site-nav-label">projects</span>
         </a>
         <a
           href="/contact"

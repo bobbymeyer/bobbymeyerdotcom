@@ -3,30 +3,29 @@ import { Image } from 'astro:assets';
 import Base from '@/layouts/Base.astro';
 import InterestList from '@/components/InterestList.astro';
 import PosterCarousel from '@/components/PosterCarousel.astro';
-import { DESCRIPTION, GITHUB, NAME } from '@/site';
+import { DESCRIPTION, NAME } from '@/site';
 import { projectEntries } from '@/lib/project-entries';
-import { INTEREST_ORDERS, STACK_ORDERS, interestsFrom, stackOnly, topicsOnly } from '@/lib/interests';
+import { INTEREST_ORDERS, interestsFrom, topicsOnly } from '@/lib/interests';
 import portrait from '@/assets/portrait-cutout.png';
 import '@/styles/post.css';
 import '@/styles/page-photo.css';
 import '@/styles/about.css';
 
-// Two tallies, the same shape: what the work is about, and what it is built
-// with. Kinds and marks are in neither — "project" says what a thing is rather
-// than what it is about, and is nobody's interest.
+// One tally: what the work is about. The tools are counted on the index's
+// filter rather than here. Kinds and marks are not in it — "project" says what
+// a thing is rather than what it is about, and is nobody's interest.
 const counted = interestsFrom(await projectEntries());
 const interests = topicsOnly(counted);
-const stack = stackOnly(counted);
 ---
 
 <Base description={DESCRIPTION}>
   <main class="post">
     {/*
-      The article before the portrait. Below 1200px the two stack in source
+      The article before the portrait. Below 640px the two stack in source
       order, and with the aside first the page opened on a photograph and made
       a first-time visitor scroll to find out whose it was. It is the reading
       order a screen reader and an unstyled page get as well, so it is fixed
-      here rather than with an `order` in the stylesheet. Above 1200px both
+      here rather than with an `order` in the stylesheet. From 640px both
       columns are placed explicitly, so the desktop layout does not notice.
     */}
     <div class="post-layout about-layout">
@@ -41,7 +40,7 @@ const stack = stackOnly(counted);
         The name is the heading: set across the whole measure, in the
         magenta plate, printed over the portrait rather than beside it.
       */}
-      <h1 class="about-name">{NAME}</h1>
+      <h1 class="display-title about-name">{NAME}</h1>
       <div class="post-main">
         <article class="post-article about-copy">
           <p class="about-intro">
@@ -71,67 +70,40 @@ const stack = stackOnly(counted);
           <p>
             <a href="/projects">See what I’ve been building</a>.
           </p>
-          {/*
-            The index is only the projects he chose to put on it; the profile
-            is everything else. A project page already links to its own
-            repository, so this is the one link on the site that answers
-            "what else is there".
-          */}
-          <p>
-            Or find the rest on <a href={GITHUB.url} rel="noopener">{GITHUB.label}</a>.
-          </p>
-          <p>
-            Want to talk? <a href="/contact">Say hello</a>.
-          </p>
         </article>
       </div>
       <aside class="post-aside">
         <figure class="page-photo">
           {/*
-            The slot: a third of the 80rem layout from 1200, which is never
-            wider than about 360px, and the whole width of the page below it,
-            where the aside spans the grid.
+            The slot: two fifths of the layout from 640px, which is never
+            wider than about 430px once the layout stops growing, and the
+            whole width of the page below 640, where the aside spans it.
           */}
           <Image
             src={portrait}
             alt="Black-and-white portrait of Bobby Meyer in a palm-print shirt, looking off to one side."
             widths={[600, 900, 1200]}
-            sizes="(min-width: 1200px) 360px, 100vw"
+            sizes="(min-width: 1200px) 430px, (min-width: 640px) 40vw, 100vw"
             loading="eager"
           />
+          {/*
+            The interests, on a card printed into the shirt: the band at the
+            foot of the portrait where the shirt runs to both edges of the
+            frame, from about 74% of the way down.
+          */}
+          <div class="about-portrait-tags">
+            {interests.length > 0 && (
+              <InterestList
+                id="interest-order"
+                label="Order my interests by"
+                before="This site documents my "
+                after=" interests:"
+                orders={INTEREST_ORDERS}
+                interests={interests}
+              />
+            )}
+          </div>
         </figure>
-        {interests.length > 0 && (
-          <InterestList
-            id="interest-order"
-            label="Order my interests by"
-            before="This site documents my "
-            after=" interests:"
-            orders={INTEREST_ORDERS}
-            interests={interests}
-          />
-        )}
-
-        {/*
-          The same sentence again for the toolchain, because it is the same
-          fact counted out of the other vocabulary. Subjects are what he is
-          drawn to; tools are what he reached for, so the orders are said as
-          "Usually" and "Lately" rather than "greatest" and "recent".
-
-          This one opens on the word instead of burying it mid-sentence:
-          "I have usually been building with" put an adverb between the
-          auxiliary and its participle and read like a sentence being
-          reversed into. At the front it is the thing being said.
-        */}
-        {stack.length > 0 && (
-          <InterestList
-            id="stack-order"
-            label="Order what I build with by"
-            before=""
-            after=" I build with:"
-            orders={STACK_ORDERS}
-            interests={stack}
-          />
-        )}
       </aside>
       <PosterCarousel />
     </div>

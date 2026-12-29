@@ -7,7 +7,9 @@
 .poster-carousel {
   grid-column: 1 / -1;
   width: 100vw;
-  margin: var(--page-gutter) 0 0 calc(50% - 50vw);
+  /* 4u above and below, between sections. Below, the page's own 2u padding
+     makes up the rest. */
+  margin: calc(var(--page-gutter) * 2) 0 var(--page-gutter) calc(50% - 50vw);
   overflow: hidden;
 }
 
@@ -36,7 +38,7 @@
 .poster-carousel-item {
   flex: none;
   height: 18.2cqi;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: var(--poster-w) / var(--poster-h);
 }
 
 /* The poster is the button: the whole box is the target. */
@@ -48,8 +50,22 @@
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: var(--poster-color);
+  background: var(--poster-color, transparent);
   cursor: zoom-in;
+  /* Greyscale at rest; the one poster under the pointer, or focused, comes
+     up in its colour. */
+  filter: grayscale(1);
+  transition: filter 0.25s ease;
+}
+
+@media (hover: hover) {
+  .poster-carousel-open:hover {
+    filter: none;
+  }
+}
+
+.poster-carousel-open:focus-visible {
+  filter: none;
 }
 
 .poster-carousel-open:focus {
@@ -116,11 +132,25 @@
 
 .poster-modal-poster {
   justify-self: center;
-  /* As tall as there is room for, unless the window is too narrow for a 3:4
-     at that height — a phone held upright — when the width decides. */
-  height: min(100%, calc((100vw - var(--page-gutter) * 2) * 4 / 3));
-  aspect-ratio: 3 / 4;
-  background: var(--poster-color);
+  /* As tall as there is room for, unless the window is too narrow for the
+     poster's ratio at that height — a phone held upright, a landscape
+     poster — when the width decides. */
+  height: min(100%, calc((100vw - var(--page-gutter) * 2) * var(--poster-h) / var(--poster-w)));
+  aspect-ratio: var(--poster-w) / var(--poster-h);
+  background: var(--poster-color, transparent);
+}
+
+/* A poster's image fills its box: the box already has the image's own ratio,
+   so nothing is cropped. */
+.poster-carousel-open img,
+.poster-modal-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.poster-modal-image[hidden] {
+  display: none;
 }
 
 /* One set's width, set and seam gap together, and it starts over. */
@@ -140,10 +170,14 @@
   .poster-carousel-track {
     animation: none;
   }
+
+  .poster-carousel-open {
+    transition: none;
+  }
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 640px) {
   .poster-carousel {
-    grid-row: 3;
+    grid-row: 4;
   }
 }

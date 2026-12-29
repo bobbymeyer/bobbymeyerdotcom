@@ -29,8 +29,9 @@
 
   --line-height: 1.5;
 
-  /* The ground: a 20% tint of black, flat, the whole length of the page. */
-  --ground: #cccccc;
+  /* The ground: a 20% grey, flat, the whole length of the page, warmed a
+     touch — a few points off the blue, not toward cream. */
+  --ground: #cdcac5;
 }
 
 *,
@@ -82,6 +83,34 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 600;
   margin: 0;
   letter-spacing: -0.025em;
+}
+
+/*
+ * A page's name, set as large as the measure: the name on about, "projects",
+ * "contact". 18.2% of the container it is measured against — each page makes
+ * its layout that container — so it scales with the layout: Outfit 600's
+ * advance for "bobby meyer" at this tracking, the longest of them, with a
+ * hair to spare. Tight on a 0.8 line, on one line, and printed onto the
+ * ground in its ink. Each page gives it its ink and pulls it left by the
+ * side bearing of its first letter, so the ink, not the box, starts on the
+ * layout's edge.
+ */
+.display-title {
+  font-size: 18.2cqi;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 0.8;
+  white-space: nowrap;
+  mix-blend-mode: multiply;
+}
+
+/* The line a page's name carries: a size up from the body, on a measure of
+   its own. Where it is printed over the name, each page lines it up — its
+   first letter's stem on the name's, its last baseline on the name's foot. */
+.display-lede {
+  max-width: 34em;
+  font-size: var(--font-size-h4);
+  line-height: 1.3;
 }
 
 h1 { font-size: var(--font-size-h1); }
@@ -210,91 +239,6 @@ sup {
   max-width: none;
   object-fit: cover;
   object-position: center;
-}
-
-/* The mark on a disc — what an interactive project wears on its splash, and
- * what the index's legend prints beside the heading to say so.
- *
- * It lands on artwork this stylesheet knows nothing about: a pale map, a
- * near-black halftone, a photograph of leaves. The disc is what makes it
- * legible on all three, and it is the honest answer rather than a contrived
- * one — process inks are only themselves on white, so a mark of process inks
- * wants its own sheet under it wherever it goes. The same reasoning put the
- * site's own splash on paper.
- *
- * Centring is deliberate and is the exception the house rules allow: a mark
- * in a small fixed badge, not text in a column.
- */
-.mark-badge {
-  --mark-box: 22px;
-  --mark-dot: calc(var(--mark-box) / 1.58);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #fff;
-}
-
-.splash-mark {
-  position: absolute;
-  z-index: 1;
-  top: var(--page-gap);
-  right: var(--page-gap);
-}
-
-
-/* Hovering a card blows its mark out to full register — the same spread the
- * lockup performs on a navigation, asked for by the pointer rather than by
- * the page loading. The offsets are what the bloom keyframes reach, less the
- * rest position each dot already carries on `transform`: the two compose, so
- * this is the distance still to travel.
- *
- * Keyboard focus gets it too, and so does a reader with no pointer at all —
- * see the in-view rule below.
- */
-@media (hover: hover) {
-  .home-item:hover .mark-dot--c {
-    translate: 0 -23.2%;
-  }
-
-  .home-item:hover .mark-dot--m {
-    translate: 20.1% 11.6%;
-  }
-
-  .home-item:hover .mark-dot--y {
-    translate: -20.1% 11.6%;
-  }
-}
-
-.home-item:focus-visible .mark-dot--c {
-  translate: 0 -23.2%;
-}
-
-.home-item:focus-visible .mark-dot--m {
-  translate: 20.1% 11.6%;
-}
-
-.home-item:focus-visible .mark-dot--y {
-  translate: -20.1% 11.6%;
-}
-
-/* And for a reader with no pointer to hover with: scrolling a card into view
-   is the gesture that brings it to attention, so it blooms the same way and
-   settles again a moment later. Set by `src/scripts/mark-inview.ts`, which
-   only runs where `(hover: none)` — a touchscreen laptop has a pointer, and a
-   narrow window on a desktop still has one. */
-.home-item[data-inview] .mark-dot--c {
-  translate: 0 -23.2%;
-}
-
-.home-item[data-inview] .mark-dot--m {
-  translate: 20.1% 11.6%;
-}
-
-.home-item[data-inview] .mark-dot--y {
-  translate: -20.1% 11.6%;
 }
 
 /* A mark held at full register, for somewhere that has to show what the mark
@@ -480,15 +424,6 @@ sup {
 .mark--star .mark-dot--c { color: var(--ink-cyan); }
 .mark--star .mark-dot--m { color: var(--ink-magenta); }
 .mark--star .mark-dot--y { color: var(--ink-yellow); }
-
-/* Featured and nothing else: one plate, so nothing to be out of register with
-   and no reason to drift. Magenta because it is the ink in the set that holds
-   up on white — process yellow measures 1.17:1 and would read as a smudge. */
-.mark-star {
-  color: var(--ink-magenta);
-  font-size: calc(var(--mark-dot) * 1.4);
-  line-height: 1;
-}
 
 .mark-dot {
   position: absolute;
@@ -724,8 +659,11 @@ sup {
     grid-column: 1;
   }
 
+  /* Beside the lockup, the links stand at the right edge of the container,
+     the last label finishing on the layout's edge. */
   .site-header-nav {
     grid-column: 2 / -1;
+    justify-content: flex-end;
     margin-top: 0;
   }
 }

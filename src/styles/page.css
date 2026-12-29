@@ -1,3 +1,73 @@
+/* The page's name, a `.display-title` measured against the layout, in the
+   yellow plate — the third of the three inks, after about's magenta and
+   projects' cyan, and the one the nav marks contact with. Laid on flat
+   rather than multiplied: process yellow multiplied by the grey ground turns
+   olive. Pulled left by the 0.026em the c carries before its bowl, so its ink
+   starts on the layout's edge with the type under it. */
+.contact-layout {
+  container-type: inline-size;
+  align-self: start;
+}
+
+.contact-title {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  margin: var(--page-gutter) 0 0 -0.026em;
+  color: var(--ink-yellow);
+  mix-blend-mode: normal;
+}
+
+.contact-lede {
+  grid-column: 1 / -1;
+  margin-top: var(--page-gap);
+}
+
+/*
+ * From 640 the line is printed over "contact", as projects' is over its
+ * name: the S of "Send" starting where the c's bowl does, and its last
+ * baseline on the name's. Both bottom-aligned in one cell, the line then
+ * moved by what lies between them:
+ *
+ * - "contact" has no descender, so the line stands on the name's baseline,
+ *   which in Outfit's 0.8 line box (1.0 ascent, 0.26 descent) is 0.03em of
+ *   the name's size above the box's foot — 0.03 × 18.2cqi = 0.546cqi.
+ * - Archivo's last baseline in the line's 1.3 box is 0.316em of its own size
+ *   above the box's foot.
+ *
+ * Across, the name is pulled left by the c's 0.026em, and Archivo 400's S
+ * carries 0.052em before its curve, so the line's first line is pulled left
+ * by that and the two start on one edge.
+ */
+@media (min-width: 640px) {
+  .contact-layout {
+    align-items: end;
+  }
+
+  .contact-layout .contact-title,
+  .contact-layout .contact-lede {
+    grid-row: 1;
+  }
+
+  .contact-layout .contact-lede {
+    margin: 0 0 calc(0.546cqi - 0.316em);
+    text-indent: -0.052em;
+  }
+}
+
+/* Under the name and its line, 2u down. post.css puts the main column in
+   the first row on a wide screen, beside an aside this page no longer has. */
+.contact-layout .post-main {
+  grid-row: 3;
+  align-self: start;
+  padding-top: var(--page-gutter);
+}
+
+@media (min-width: 640px) {
+  .contact-layout .post-main {
+    grid-row: 2;
+  }
+}
+
 .contact-form {
   display: flex;
   flex-direction: column;

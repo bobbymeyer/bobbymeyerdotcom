@@ -1,6 +1,5 @@
 ---
 import Base from '@/layouts/Base.astro';
-import Mark from '@/components/Mark.astro';
 import { projectEntries } from '@/lib/project-entries';
 import { formatPostDate } from '@/utils/format-post-date';
 import {
@@ -13,18 +12,10 @@ import {
   stackOnly,
   topicsOnly,
 } from '@/lib/interests';
-import { DESCRIPTION, LEDE, NAME, PLACE } from '@/site';
+import { DESCRIPTION, LEDE } from '@/site';
 import '@/styles/home.css';
 
 const projects = await projectEntries();
-
-/**
- * How many splashes are fetched with the page rather than on approach.
- *
- * The grid is subgrid over `--page-cols`, which tops out at four, so four is a
- * full first row at the widest the site goes and more than one anywhere else.
- */
-const ABOVE_FOLD = 4;
 
 // Three groups, because "what is this", "what is it about" and "what is it
 // built with" are different questions, and run together as one list "project 9"
@@ -44,21 +35,14 @@ const facets = facetsOnly(interests).filter((interest) => interest.count < proje
 const tags = orderInterests(topicsOnly(interests), 'greatest');
 const stack = orderInterests(stackOnly(interests), 'greatest');
 
-// A legend entry only earns its place if something on the page wears the mark
-// it explains.
-const anyInteractive = projects.some((project) => project.interactive);
-const anyFeatured = projects.some((project) => project.featured);
-
 /**
- * A title's leading emoji, split from the name after it, so the card can set
- * the mark in a slot of its own width. Emoji are not one width — the ticket is
- * twice the crown — and run together with the name they started each card's
- * words at a different distance from the edge, so names down a column did not
- * line up. A title with no mark comes back whole.
+ * A title without the emoji it opens with. The index lists names only, as
+ * words; the project's own page keeps its mark. A title with no mark comes
+ * back whole.
  */
-function splitMark(title: string): { mark: string | null; name: string } {
+function withoutMark(title: string): string {
   const match = title.match(/^(\p{Extended_Pictographic}\uFE0F?|\p{Regional_Indicator}{2})\s+(.*)$/u);
-  return match ? { mark: match[1], name: match[2] } : { mark: null, name: title };
+  return match ? match[2]! : title;
 }
 ---
 
@@ -70,77 +54,35 @@ function splitMark(title: string): { mark: string | null; name: string } {
       learn whose they were.
     */}
     <header class="home-intro">
-      {/* The mark again, at the size of the page rather than the size of a
-          nav label: the same three plates the header wears, so the first
-          thing on the index says how everything under it is printed. It is
-          the Mark component, not a copy of it, so it blooms with the header
-          on arrival and settles into the same drift. Decorative — the name
-          beside it is the thing with a name. */}
-      <div class="home-hero-mark" data-hero-mark aria-hidden="true"><Mark /></div>
-      <h1>{NAME}</h1>
-      <p class="home-lede">{LEDE}</p>
-      <p class="home-place">{PLACE} — <a href="/contact">say hello</a></p>
+      {/* The page's name, set the way about sets his: across the layout at the
+          same size, in the cyan plate where about's is magenta. */}
+      <h1 class="display-title home-name">projects</h1>
+      <p class="display-lede home-lede">{LEDE}</p>
+      {/*
+        Opens the filter below. On the lede's line, at the right edge, its
+        word on the same baseline. Hidden until the script is here, since it
+        is the only thing that can open anything.
+      */}
+      {(tags.length > 0 || facets.length > 0 || stack.length > 0) && (
+        <button
+          type="button"
+          class="home-filter-toggle"
+          aria-expanded="false"
+          aria-controls="project-filter"
+          data-filter-toggle
+          hidden
+        >filter</button>
+      )}
     </header>
 
-    {/* The heading and the filter share a line and the rule under it. The
-        panel is absolutely positioned against this row, so opening it lays
-        the options over the grid rather than shoving it down the page. */}
-    <div class="home-head">
-      <h2 class="home-title">
-        projects
-        {/* The legend is written tight against its own edges, because
-            whitespace there is a space inside the brackets and, on a narrow
-            phone, a place to break before the closing one. Each entry holds
-            together, so the only wrap left is between the two. */}
-        {(anyInteractive || anyFeatured) && (
-          <span class="home-legend">{anyInteractive && (
-            <span class="home-legend-entry"><span class="mark-badge home-legend-mark"><Mark class="mark--spread" /></span> = runs in the browser{anyFeatured ? ',' : ''}</span>
-          )}{anyInteractive && anyFeatured && ' '}{anyFeatured && (
-            <span class="home-legend-entry"><span class="mark-badge home-legend-mark"><span class="mark-star">★</span></span> = featured</span>
-          )}</span>
-        )}
-      </h2>
-
-      {/*
-      There is one filtered view of the projects and it is this page with a
-      query on it. Static pages under /tags were the other half of that job
-      for about an hour: two URLs for one idea, two code paths to keep in
-      step, and a dropdown that behaved differently depending on which you
-      were standing on.
-
-      A disclosure rather than a row of every tag — fifteen chips above the
-      grid is a wall, and this is a thing a reader reaches for occasionally.
-      Closed it is one word, and what is ticked is said beside it.
-
-      The options are drawn as the chips the cards wear, and each one counts
-      what there would be with it added rather than what carries it overall,
-      so a reader can see where a pick goes before making it.
-
-      Ticking tags narrows: a project has to carry all of them. On nine
-      projects most second picks land on nothing, so an option that would take
-      the result to zero is disabled as the selection changes, and a reader
-      cannot click their way into an empty page.
-
-      The whole grid is rendered and the browser hides what does not match, so
-      with scripting off every project is listed and reachable and the only
-      thing missing is the narrowing.
+    {/*
+      The filter's panel, between the introduction and the list. It slides
+      down when the button opens it and carries the list down with it, so
+      nothing is laid over the projects it narrows.
     */}
-      {/*
-        What the grid is narrowed to, said in the row rather than behind the
-        button: how many of how many, and each tag picked as the same black
-        chip the cards draw it in, with a way to drop it. It used to be a
-        magenta count on the button, which told a reader that something was
-        on and not what — and the panel a tag link from about opens shuts
-        itself, so after two seconds that number was all they had.
-
-        Empty and hidden until the script fills it; with no script there is
-        no narrowing to describe.
-      */}
-      <p class="home-filter-state" data-filter-state aria-live="polite" hidden></p>
-
-      {(tags.length > 0 || facets.length > 0 || stack.length > 0) && (
-        <details class="home-filter" data-project-filter>
-          <summary class="home-filter-summary">filter</summary>
+    {(tags.length > 0 || facets.length > 0 || stack.length > 0) && (
+      <div class="home-filter" id="project-filter" data-project-filter>
+        <div class="home-filter-clip" data-filter-clip inert>
           <div class="home-filter-panel">
             {/* Posts are missing from this row until the first one exists,
                 and each of the others appears the first time it is true of
@@ -200,8 +142,49 @@ function splitMark(title: string): { mark: string | null; name: string } {
                 script, which is the only thing that can do either, is here. */}
             <button type="button" class="home-filter-done" data-filter-done hidden>show 10 projects</button>
           </div>
-        </details>
-      )}
+        </div>
+      </div>
+    )}
+
+    {/* What the list is narrowed to, over it. */}
+    <div class="home-head">
+      {/*
+      There is one filtered view of the projects and it is this page with a
+      query on it. Static pages under /tags were the other half of that job
+      for about an hour: two URLs for one idea, two code paths to keep in
+      step, and a dropdown that behaved differently depending on which you
+      were standing on.
+
+      A disclosure rather than a row of every tag — fifteen chips above the
+      grid is a wall, and this is a thing a reader reaches for occasionally.
+      Closed it is one word, and what is ticked is said beside it.
+
+      The options are drawn as the chips the cards wear, and each one counts
+      what there would be with it added rather than what carries it overall,
+      so a reader can see where a pick goes before making it.
+
+      Ticking tags narrows: a project has to carry all of them. On nine
+      projects most second picks land on nothing, so an option that would take
+      the result to zero is disabled as the selection changes, and a reader
+      cannot click their way into an empty page.
+
+      The whole grid is rendered and the browser hides what does not match, so
+      with scripting off every project is listed and reachable and the only
+      thing missing is the narrowing.
+    */}
+      {/*
+        What the grid is narrowed to, said in the row rather than behind the
+        button: how many of how many, and each tag picked as the same black
+        chip the cards draw it in, with a way to drop it. It used to be a
+        magenta count on the button, which told a reader that something was
+        on and not what — and the panel a tag link from about opens shuts
+        itself, so after two seconds that number was all they had.
+
+        Empty and hidden until the script fills it; with no script there is
+        no narrowing to describe.
+      */}
+      <p class="home-filter-state" data-filter-state aria-live="polite" hidden></p>
+
     </div>
 
     {/* Only reachable by a hand-written `?tags=` — the dropdown will not take
@@ -211,121 +194,62 @@ function splitMark(title: string): { mark: string | null; name: string } {
     </p>
 
     <div class="home-index" data-project-grid>
-      {projects.map((project, position) => (
+      {projects.map((project) => (
         <a
           class="home-item"
           href={project.href}
           data-archived={project.repo?.archived ? '' : undefined}
           data-tags={filterTags(project).join(' ')}
         >
-          <div
-            class="splash"
-            style={`--post-color: ${project.bg}`}
-            transition:name={`splash-${project.slug}`}
-          >
+          {/*
+            Four columns, every row on the same tracks: when it last
+            changed, the name, the description, and the subjects.
+          */}
+          {/*
+            When it last changed, in the first column — the date is what the
+            list is ordered by, so it leads the row. Archived is a status like
+            the date, and stands under it.
+          */}
+          <p class="home-item-meta">
             {/*
-              The splashes are three quarters of this page's weight — 747KB
-              across ten images, every one of them fetched before the first
-              row had finished painting. The grid is four wide at its widest,
-              so the first four are the ones a reader is actually looking at
-              and the rest are somewhere below the fold on any screen; those
-              wait until they are scrolled towards. `.splash` reserves the
-              16:9 box either way, so nothing moves when one arrives.
+              The year, then the month and day: run together on a phone, and
+              a line each in the turned cell on wider screens, where the
+              point between them drops.
             */}
-            {project.splash && (
-              <img
-                src={project.splash}
-                alt=""
-                loading={position < ABOVE_FOLD ? 'eager' : 'lazy'}
-                decoding="async"
-              />
-            )}
-            {/*
-              One badge, two things said at once. The silhouette is whether
-              the project is featured — a star, or a circle when it is not.
-              The plates are whether it runs in a browser — here in the page,
-              or at a path of its own this domain serves: three inks slightly
-              out of register when it does, one flat magenta when it does not.
-              Three marks for four states, and the fourth — neither — wears
-              nothing, as it should.
-
-              The word rides along for a screen reader, because a shape is
-              not a label and the only other place either fact shows is the
-              order, which nobody can hear.
-            */}
-            {(project.interactive || project.featured) && (
-              <span class="mark-badge splash-mark">
-                {project.interactive ? (
-                  <Mark shape={project.featured ? 'star' : 'dot'} />
-                ) : (
-                  <span class="mark-star" aria-hidden="true">★</span>
-                )}
-                <span class="visually-hidden">
-                  {project.featured && project.interactive
-                    ? 'Featured, and interactive'
-                    : project.featured
-                      ? 'Featured'
-                      : 'Interactive'}
-                </span>
-              </span>
-            )}
-          </div>
-          <div class="home-item-copy">
-            <h3 transition:name={`title-${project.slug}`}>
+            <span class="home-item-date">
+              <span class="visually-hidden">Last change </span>
               {(() => {
-                const { mark, name } = splitMark(project.title);
-                return mark ? <Fragment><span class="home-item-mark">{mark}</span>{name}</Fragment> : name;
-              })()}{project.version && <sup>v{project.version}</sup>}
-            </h3>
+                const [year, ...monthDay] = formatPostDate(project.updated).split('.');
+                return (
+                  <Fragment>
+                    <span class="home-item-year">{year}</span><span class="home-item-date-point">.</span><span class="home-item-day">{monthDay.join('.')}</span>
+                  </Fragment>
+                );
+              })()}
+            </span>
+            {project.repo?.archived && <span class="home-item-archived">archived</span>}
+          </p>
+          <h3 transition:name={`title-${project.slug}`}>
+            {withoutMark(project.title)}{project.version && <sup>v{project.version}</sup>}
+          </h3>
+          <div class="home-item-about">
             <p class="home-item-summary" transition:name={`summary-${project.slug}`}>{project.summary}</p>
-            {/*
-              Tags are set here, not linked. The whole card is already one
-              anchor, and an anchor cannot hold another — the dropdown above is
-              where a tag is something you can press.
-            */}
-            {/* Subjects only. "project" is on all nine at once and so says
-                nothing on any of them, and featured and interactive are
-                already said by the badge on the splash. */}
-            {project.tags.some((tag) => !isFacet(tag)) && (
-              <p class="home-item-tags">
-                {project.tags.filter((tag) => !isFacet(tag)).map((tag) => (
-                  <span class="home-item-tag" data-tag={tag}>{tag}</span>
-                ))}
-              </p>
-            )}
-            {/* Archived is a status, like the date beside it, so it is said
-                on the same line rather than as a paragraph of its own between
-                the name and the summary — where it pushed one card's summary
-                a line lower than every other in the row. */}
-            <p class="home-item-meta">
-              {project.repo?.archived && <span class="home-item-archived">archived</span>}
-              <span class="home-item-date">
-                <span class="visually-hidden">Last change </span>
-                {formatPostDate(project.updated)}
-              </span>
-              {project.timeline.length > 0 && (
-                <span class="home-item-count">
-                  {project.timeline.length === 1
-                    ? '1 merged pull request'
-                    : `${project.timeline.length} merged pull requests`}
-                </span>
-              )}
-            </p>
           </div>
+          {/*
+            Tags are set here, not linked. The whole row is already one
+            anchor, and an anchor cannot hold another — the dropdown above is
+            where a tag is something you can press. Subjects only: "project"
+            is on every row and so says nothing on any of them.
+          */}
+          <p class="home-item-tags">
+            {project.tags.filter((tag) => !isFacet(tag)).map((tag) => (
+              <span class="home-item-tag" data-tag={tag}>{tag}</span>
+            ))}
+          </p>
         </a>
       ))}
     </div>
   </main>
 </Base>
 
-<script>
-  import { initMarkInView } from '@/scripts/mark-inview';
-  document.addEventListener('astro:page-load', initMarkInView);
-  initMarkInView();
-</script>
 
-<script>
-  import { initHeroMark } from '@/scripts/hero-mark';
-
-  document.addEventListener('astro:page-load', initHeroMark);
-</script>
