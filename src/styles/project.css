@@ -167,6 +167,29 @@
   }
 }
 
+/*
+ * A sketch, moved out of the note into a row of its own under the text (see
+ * the project page): the whole width of the layout, after the note, the
+ * readme and the rail beside them, and below the split after the merges as
+ * well. A note that links to its sketch rather than running it leaves the
+ * row empty.
+ */
+.project-sketch {
+  grid-column: 1 / -1;
+  order: 2;
+  margin-top: var(--page-gutter);
+}
+
+.project-sketch:empty {
+  display: none;
+}
+
+@media (min-width: 1200px) {
+  .project-layout .project-sketch {
+    grid-row: 3;
+  }
+}
+
 /* Section labels — "Merged" over the rail, "Readme" over the readme. A rule
    sits under each label, which is what says the thing below it came from
    somewhere other than the page it is on. Rules hang under what they belong to,

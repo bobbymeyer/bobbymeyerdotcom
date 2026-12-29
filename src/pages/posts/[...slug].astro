@@ -42,6 +42,7 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
     class="post project"
     style={`--post-color: ${project.bg}`}
     data-archived={project.repo?.archived ? '' : undefined}
+    data-interactive={project.interactive ? '' : undefined}
   >
     <div class="post-layout project-layout">
       <header class="project-header">
@@ -129,6 +130,26 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
           </article>
         )}
       </div>
+
+      {/*
+        A sketch in the note runs under the text, the whole width of the
+        layout: the note opens with its container, and the script after this
+        moves it here before the page is painted, so the note's prose and the
+        readme come first and the rail stays beside them. Inline and in place,
+        so it runs as the page is parsed and again on every swap.
+      */}
+      {project.interactive && (
+        <Fragment>
+          <div class="project-sketch" data-project-sketch></div>
+          <script is:inline>
+            (() => {
+              const slot = document.querySelector('[data-project-sketch]');
+              const sketch = document.querySelector('.project-note > div[id]:first-child');
+              if (slot && sketch) slot.append(sketch);
+            })();
+          </script>
+        </Fragment>
+      )}
     </div>
   </main>
 </Base>
