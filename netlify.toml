@@ -20,6 +20,22 @@
 # exists at that path, which is what keeps a project from being shadowed the
 # day someone adds a page with the same name.
 
+# About moved to the root and the index of work to /projects. The old
+# addresses keep working: /about lands on the root, and a tag link from before
+# the move — `/?tags=print` — lands on the filtered index it asked for. A bare
+# `/` matches only with the query, so the root itself is untouched.
+
+[[redirects]]
+  from = "/about"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/"
+  query = {tags = ":tags"}
+  to = "/projects?tags=:tags"
+  status = 301
+
 [[redirects]]
   from = "/succession/*"
   to = "https://bobbymeyer.github.io/succession/:splat"

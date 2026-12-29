@@ -5,7 +5,7 @@
  * this is the one piece of the site that filters at runtime. Everything it
  * does is a convenience over a page that is already complete: with scripting
  * off the dropdown does nothing and every project is listed and reachable;
- * the only thing missing is the narrowing. A link from /about carries the
+ * the only thing missing is the narrowing. A link from about carries the
  * same `?tags=` query, so there is one filtered view of the projects and one
  * code path that produces it.
  *
@@ -217,7 +217,7 @@ function partsOf(root: ParentNode): Parts | null {
  * Narrow the page the client router is about to swap in, before it is painted.
  *
  * The index's own script does not exist yet while a reader is standing on
- * /about — it arrives with the page and runs after the swap — so a tag link
+ * about — it arrives with the page and runs after the swap — so a tag link
  * used to land on the whole grid and narrow it a frame or two later, and all
  * nine cards flickered past before the four that were asked for. This runs
  * from the layout, so it is already loaded wherever the link is pressed, and
@@ -264,7 +264,7 @@ export function initProjectFilter(): void {
 
   /*
    * A panel the address bar opened rather than the reader: following a tag
-   * link from /about lands here with the dropdown up, showing which tags came
+   * link from about lands here with the dropdown up, showing which tags came
    * in with the link. That is the answer to "what am I looking at", and once
    * it has been read the panel is in the way of the grid it was explaining —
    * it is laid *over* the cards — so it withdraws on its own. A panel the
@@ -313,7 +313,7 @@ export function initProjectFilter(): void {
   });
 
   // Arriving with a selection already in the address bar — a shared link, a
-  // reload, or a tag link from /about.
+  // reload, or a tag link from about.
   const fromUrl = tagsFromSearch(window.location.search);
 
   if (fromUrl.length > 0) {

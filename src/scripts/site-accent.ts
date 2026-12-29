@@ -2,7 +2,7 @@ const ACCENT = '.site-accent';
 
 function isNavPath(pathname: string) {
   const path = pathname.replace(/\/index\.html$/, '/').replace(/\/$/, '') || '/';
-  return path === '/' || path === '/about' || path === '/contact' || path.startsWith('/contact/');
+  return path === '/' || path === '/projects' || path === '/contact' || path.startsWith('/contact/');
 }
 
 if (typeof document !== 'undefined') {

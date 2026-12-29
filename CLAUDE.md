@@ -15,7 +15,7 @@ only what this site adds.
   capitalises normally.
 
   One line breaks that rule on purpose: the opening statement on
-  `/about`, which reads `Bobby Meyer. Based in Ojai, California.` That
+  the about page at `/`, which reads `Bobby Meyer. Based in Ojai, California.` That
   is the formal statement of who this is rather than a piece of chrome,
   so it is typed out in full and capitalised, and it is the only place
   on the site that does so.
@@ -63,7 +63,7 @@ them together answered none of them well.
   If a new note wants to say it is a Rails app, that is `stack:
   [rails]` and nothing else. This is settled, not a preference — the
   two vocabularies are counted separately, set out separately on
-  `/about`, and filtered as separate groups on the index, and a tool
+  about, and filtered as separate groups on the index, and a tool
   in `tags` lands in the wrong one of each.
 
 Both are lowercase, and a stack is set language first. Set a thing as
@@ -73,7 +73,7 @@ or `ts`, so neither of the pair looks abbreviated beside the other.
 Reuse a name before inventing one: four names used three times each
 say something, twelve used once each say nothing.
 
-Where they surface: `/about` runs one tally of each, the subjects under
+Where they surface: about (`/`) runs one tally of each, the subjects under
 "This site documents my … interests" and the tools under "I have …
 been building with"; the index filter has a group for each, "about" and
 "built with", beside "what" for the kinds and marks. A card prints its
