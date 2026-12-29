@@ -13,14 +13,77 @@
   row-gap: var(--page-gap);
 }
 
-/* The header names the project and runs the full width of the layout — the
-   first thing on the page, over one rule, with the three zones (or, stacked,
-   the splash) beneath it. */
+/* The header names the project and runs the full width of the layout, with
+   the three zones (or, stacked, the splash) beneath it: the date, then the
+   name set as the other pages set theirs, a `.display-title` in the cyan of
+   the projects section, multiplied onto the ground. The header is the
+   container the name is measured against. */
 .project-header {
   grid-column: 1 / -1;
+  container-type: inline-size;
   padding-top: var(--page-gap);
-  padding-bottom: var(--page-gap);
-  border-bottom: 1px solid #000;
+  padding-bottom: var(--page-gutter);
+}
+
+.post .project-header .post-date {
+  margin-top: 0;
+}
+
+.project-head {
+  margin-top: var(--page-gap);
+}
+
+/* A project's name can run longer than "bobby meyer", which the size is
+   fitted to, so it breaks onto a second line rather than off the page. Pulled
+   left by the b's side bearing as about's is; names start on other letters,
+   whose bearings are within a pixel or so of it. Two classes, so it outranks
+   `.display-title` whichever order the build links the sheets in. */
+.project-header .project-title {
+  margin: 0 0 0 calc(-1 * var(--display-lsb-b));
+  color: var(--ink-cyan);
+  white-space: normal;
+}
+
+/* The version, at the size of the lede rather than an eighth of the name's
+   height under its own weight, hung from the top of the line. */
+.project-title sup {
+  font-size: var(--font-size-h4);
+  letter-spacing: 0;
+  vertical-align: top;
+}
+
+/* Under the name below 640, 1u from the foot of its descenders, which hang
+   below its box. */
+.project-lede {
+  margin: calc(var(--display-drop) + var(--page-gap)) 0 0;
+}
+
+/* From 640 the summary is printed over the name as contact's line is: both
+   bottom-aligned in one cell, the summary's last baseline moved onto the
+   name's — the name's baseline sits `--display-baseline` of its size above
+   its box's foot, Archivo's last baseline in a 1.3 box 0.316em of its own
+   size above its. */
+@media (min-width: 640px) {
+  /* The descenders hang under the summary here, so the head keeps room for
+     them and the gutter under the header is measured from their foot. On the
+     head, not the header: the header is the container the size resolves
+     against. */
+  .project-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    padding-bottom: var(--display-drop);
+  }
+
+  .project-head .project-title,
+  .project-head .project-lede {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .project-head .project-lede {
+    margin: 0 0 calc(var(--display-baseline) * var(--display-size) - 0.316em);
+  }
 }
 
 /* Inside the aside now, under the facts, with the gutter between them that

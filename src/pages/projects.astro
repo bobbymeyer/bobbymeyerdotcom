@@ -2,6 +2,7 @@
 import Base from '@/layouts/Base.astro';
 import { projectEntries } from '@/lib/project-entries';
 import { formatPostDate } from '@/utils/format-post-date';
+import { withoutMark } from '@/utils/without-mark';
 import {
   facetLabel,
   facetsOnly,
@@ -34,16 +35,6 @@ const interests = interestsFrom(projects);
 const facets = facetsOnly(interests).filter((interest) => interest.count < projects.length);
 const tags = orderInterests(topicsOnly(interests), 'greatest');
 const stack = orderInterests(stackOnly(interests), 'greatest');
-
-/**
- * A title without the emoji it opens with. The index lists names only, as
- * words; the project's own page keeps its mark. A title with no mark comes
- * back whole.
- */
-function withoutMark(title: string): string {
-  const match = title.match(/^(\p{Extended_Pictographic}\uFE0F?|\p{Regional_Indicator}{2})\s+(.*)$/u);
-  return match ? match[2]! : title;
-}
 ---
 
 <Base title="projects" description={DESCRIPTION}>
