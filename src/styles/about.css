@@ -14,13 +14,14 @@
   grid-column: 1 / -1;
   position: relative;
   z-index: 1;
-  margin: 0 0 var(--page-gutter);
+  /* 1u under the foot of the y's descenders, which hang below the box. */
+  margin: 0 0 calc(var(--display-drop) + var(--page-gap));
   color: var(--ink-magenta);
   pointer-events: none;
   /* The ink of the b starts on the layout's edge, not its box: Outfit 600's
      b carries 0.058em of space before its stem, which at this size is about
      eleven pixels of the name standing in from the copy under it. */
-  margin-left: -0.058em;
+  margin-left: calc(-1 * var(--display-lsb-b));
 }
 
 /* The portrait, cut from its wall, sits back a little from the type. */

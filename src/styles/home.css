@@ -46,7 +46,7 @@
 
 .home-intro .home-name {
   /* A gap under it, which with the lede's own gap is 2u to the lede. */
-  margin: 0 0 var(--page-gap) -0.058em;
+  margin: 0 0 var(--page-gap) calc(-1 * var(--display-lsb-p));
   color: var(--ink-cyan);
 }
 
@@ -96,14 +96,14 @@
   }
 
   .home-intro .home-lede {
-    margin: 0 0 calc(-0.316em - 3.1304cqi);
+    margin: 0 0 calc(-0.316em - var(--display-drop));
     text-indent: -0.086em;
   }
 
   /* The p and the j hang below the row; the intro keeps room for them, so
      what follows is measured from the foot of the descenders. */
   .home-intro {
-    padding-bottom: 3.1304cqi;
+    padding-bottom: var(--display-drop);
   }
 }
 
@@ -495,7 +495,7 @@
     grid-column: 1;
     grid-row: 1;
     justify-self: end;
-    margin: 0 0 calc(-1px - var(--page-gap) / 4 - 0.416em - 3.1304cqi);
+    margin: 0 0 calc(-1px - var(--page-gap) / 4 - 0.416em - var(--display-drop));
   }
 }
 

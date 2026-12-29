@@ -29,6 +29,36 @@
 
   --line-height: 1.5;
 
+  /* The heading face, and what the display titles' alignment is measured
+     from. Trying a face is this block: its family and weights, the size that
+     fits "bobby meyer" to the layout at its tracking, and four measurements
+     off the font file, each in em of the title's size —
+       baseline   the baseline's height above the foot of a 0.8 line
+                  box, (0.8 - ascent + descent) / 2 off the font's
+                  metrics;
+       descender  how far the p reaches below the baseline;
+       lsb-*      the space a letter carries before its ink, for the first
+                  letter of each page's name.
+     Outfit 600: 18.2cqi at -0.05em; baseline 0.03, descender 0.202, b and p
+     0.058, c 0.026. */
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --heading-weight: 400;
+  --display-weight: 400;
+  --display-size: 25.2cqi;
+  --display-tracking: -0.045em;
+  --display-baseline: 0.06;
+  --display-descender: 0.205;
+  --display-lsb-b: 0.005em;
+  --display-lsb-p: 0.012em;
+  --display-lsb-c: 0.023em;
+  /* The face has no bold, so weight is added by stroking each letter in its
+     own ink: an even thickening, where the browser's synthesised bold
+     smears. 0 for none. */
+  --heading-stroke: 0.025em;
+  /* How far a descender hangs below the foot of a title's line box. In cqi,
+     so it resolves against whichever container the title is measured in. */
+  --display-drop: calc((var(--display-descender) - var(--display-baseline)) * var(--display-size));
+
   /* The ground: a 20% grey, flat, the whole length of the page, warmed a
      touch — a few points off the blue, not toward cream. */
   --ground: #cdcac5;
@@ -79,10 +109,11 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: Outfit, Archivo, sans-serif;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-weight: var(--heading-weight);
+  -webkit-text-stroke: var(--heading-stroke) currentColor;
   margin: 0;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.04em;
 }
 
 /*
@@ -96,9 +127,9 @@ h1, h2, h3, h4, h5, h6 {
  * layout's edge.
  */
 .display-title {
-  font-size: 18.2cqi;
-  font-weight: 600;
-  letter-spacing: -0.05em;
+  font-size: var(--display-size);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
   line-height: 0.8;
   white-space: nowrap;
   mix-blend-mode: multiply;
