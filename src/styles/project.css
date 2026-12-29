@@ -14,76 +14,59 @@
 }
 
 /* The header names the project and runs the full width of the layout, with
-   the three zones (or, stacked, the splash) beneath it: the date, then the
-   name set as the other pages set theirs, a `.display-title` in the cyan of
-   the projects section, multiplied onto the ground. The header is the
-   container the name is measured against. */
+   the three zones (or, stacked, the splash) beneath it: the date, the
+   summary under it, then the name set as the other pages set theirs, a
+   `.display-title` in the cyan of the projects section, multiplied onto the
+   ground. The header is the container the name is measured against. */
 .project-header {
   grid-column: 1 / -1;
   container-type: inline-size;
   padding-top: var(--page-gap);
-  padding-bottom: var(--page-gutter);
 }
 
 .post .project-header .post-date {
   margin-top: 0;
 }
 
-.project-head {
-  margin-top: var(--page-gap);
+.project-header .project-lede {
+  margin: var(--page-gap) 0 0;
 }
 
-/* A project's name can run longer than "bobby meyer", which the size is
-   fitted to, so it breaks onto a second line rather than off the page. Pulled
-   left by the b's side bearing as about's is; names start on other letters,
-   whose bearings are within a pixel or so of it. Two classes, so it outranks
-   `.display-title` whichever order the build links the sheets in. */
+/* The full width of the header: fit-title.ts measures the name and sets
+   `--fit-size`, a share of the header's width — one line across it, or, for
+   a name too long for that at the other pages' size, that size wrapped
+   between words. Until it has, the other pages' size, wrapping. Pulled left
+   by the b's side bearing as about's is; names start on other letters, whose
+   bearings are within a pixel or so of it at most sizes. Two classes, so it
+   outranks `.display-title` whichever order the build links the sheets in.
+
+   What follows is pulled up under its foot: a negative margin brings the
+   page up to 0.15em above its baseline, and the name is printed over it,
+   multiplied, the clicks passing through to the page. */
 .project-header .project-title {
-  margin: 0 0 0 calc(-1 * var(--display-lsb-b));
-  color: var(--ink-cyan);
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+  margin: var(--page-gap) 0 calc(-0.15em - var(--display-baseline) * 1em)
+    calc(-1 * var(--display-lsb-b));
+  font-size: var(--fit-size, var(--display-size));
   white-space: normal;
+  color: var(--ink-cyan);
 }
 
-/* The version, at the size of the lede rather than an eighth of the name's
-   height under its own weight, hung from the top of the line. */
+/* Fitted to the pixel, so a rounding error must not push its last word down. */
+.project-header .project-title[data-fit-one-line] {
+  white-space: nowrap;
+}
+
+/* The version, at the size of the lede, hung in the top corner of the name
+   rather than after it, so the name alone is what fills the width. */
 .project-title sup {
+  position: absolute;
+  top: 0;
+  right: 0;
   font-size: var(--font-size-h4);
   letter-spacing: 0;
-  vertical-align: top;
-}
-
-/* Under the name below 640, 1u from the foot of its descenders, which hang
-   below its box. */
-.project-lede {
-  margin: calc(var(--display-drop) + var(--page-gap)) 0 0;
-}
-
-/* From 640 the summary is printed over the name as contact's line is: both
-   bottom-aligned in one cell, the summary's last baseline moved onto the
-   name's — the name's baseline sits `--display-baseline` of its size above
-   its box's foot, Archivo's last baseline in a 1.3 box 0.316em of its own
-   size above its. */
-@media (min-width: 640px) {
-  /* The descenders hang under the summary here, so the head keeps room for
-     them and the gutter under the header is measured from their foot. On the
-     head, not the header: the header is the container the size resolves
-     against. */
-  .project-head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: end;
-    padding-bottom: var(--display-drop);
-  }
-
-  .project-head .project-title,
-  .project-head .project-lede {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .project-head .project-lede {
-    margin: 0 0 calc(var(--display-baseline) * var(--display-size) - 0.316em);
-  }
 }
 
 /* Inside the aside now, under the facts, with the gutter between them that

@@ -132,6 +132,9 @@ h1, h2, h3, h4, h5, h6 {
   line-height: 0.8;
   white-space: nowrap;
   mix-blend-mode: multiply;
+  /* Held back from full strength, so the name is printed under the page
+     rather than shouted over it. */
+  opacity: 0.75;
 }
 
 /* The line a page's name carries: a size up from the body, on a measure of
