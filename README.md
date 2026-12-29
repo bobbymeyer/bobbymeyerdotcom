@@ -37,7 +37,8 @@ src/
     project-entries.ts     # a repo + its note, assembled into a page
     og.ts                  # the social card, drawn at build time
   pages/
-    index.astro            # the index — the grid, and the tag filter over it
+    index.astro            # about — the root, who this is and what the work counts up to
+    projects.astro         # the index — the grid, and the tag filter over it
     posts/[...slug].astro  # one project page
     og/[slug].png.ts       # /og/<slug>.png, one card per project + /og/site.png
   components/
@@ -235,7 +236,7 @@ figures, sketches and marginalia go on using the full width.
 
 ## Interests
 
-`/about` sets out what the site is about by counting: every `tags` entry across
+About (`/`) sets out what the site is about by counting: every `tags` entry across
 every note in `src/content/posts`, tallied, in one of two orders.
 
 Every note also carries a **kind** — `project`, and `post` once there is
@@ -265,7 +266,7 @@ same way. `src/lib/interests.ts` does the counting.
 ### Filtering
 
 There is one filtered view of the projects and it is the index with a query on
-it: `/?tags=print,music`. The dropdown on the heading line writes that query
+it: `/projects?tags=print,music`. The dropdown on the heading line writes that query
 and narrows the grid in the browser.
 
 There were briefly static pages under `/tags/` as well. They were crawlable
@@ -286,7 +287,7 @@ hand.
 
 The whole grid is rendered and the browser hides what does not match, so with
 scripting off every project is listed and reachable and the only thing missing
-is the narrowing. `/about`'s interests link to the same query.
+is the narrowing. About’s interests link to the same query.
 
 The panel is laid over the grid rather than above it, because opening a filter
 should not move the thing you are about to filter — which is also why it

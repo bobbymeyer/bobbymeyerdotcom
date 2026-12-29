@@ -43,9 +43,12 @@ const path = normalizePath(Astro.url.pathname);
 // `page` is reserved for the index itself, since that is the only one of the
 // three that *is* the projects page; the rest take the generic `true`, which
 // is what aria-current has for "you are in here somewhere".
-const isHome = path === '/';
-const isProjects = isHome || path.startsWith('/posts/') || path.startsWith('/tags/');
-const isAbout = path === '/about';
+//
+// About is the root: the site opens on who this is, and the index of work is
+// one step in at /projects.
+const isIndex = path === '/projects';
+const isProjects = isIndex || path.startsWith('/posts/') || path.startsWith('/tags/');
+const isAbout = path === '/';
 const isContact = path === '/contact' || path.startsWith('/contact/');
 ---
 
@@ -59,7 +62,7 @@ const isContact = path === '/contact' || path.startsWith('/contact/');
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     {/* The ground this page opens on — see `--ground`. Safari paints the bar
         above the page with it, so the chrome starts where the paper does. */}
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#cdcac5" />
     <link rel="canonical" href={canonicalURL} />
     <meta name="description" content={description} />
     <meta property="og:type" content={ogType} />
@@ -78,10 +81,18 @@ const isContact = path === '/contact' || path.startsWith('/contact/');
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={ogImageAlt} />
-    {/* The roman latin face carries nearly every page; the rest load on demand. */}
+    {/* The roman latin faces of the body and the headings carry nearly every
+        page; the rest load on demand. */}
     <link
       rel="preload"
       href="/fonts/archivo-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/outfit-latin.woff2"
       as="font"
       type="font/woff2"
       crossorigin
@@ -111,22 +122,6 @@ const isContact = path === '/contact' || path.startsWith('/contact/');
       <nav class="site-header-nav" aria-label="Site">
         <a
           href="/"
-          aria-current={isHome ? 'page' : isProjects ? 'true' : undefined}
-        >
-          <span class="site-accent-slot" aria-hidden="true">
-            {isProjects && (
-              <span
-                class="site-accent site-accent--projects"
-                aria-hidden="true"
-                transition:name="site-accent"
-                transition:animate="fade"
-              >●</span>
-            )}
-          </span>
-          <span class="site-nav-label">projects</span>
-        </a>
-        <a
-          href="/about"
           aria-current={isAbout ? 'page' : undefined}
         >
           <span class="site-accent-slot" aria-hidden="true">
@@ -140,6 +135,22 @@ const isContact = path === '/contact' || path.startsWith('/contact/');
             )}
           </span>
           <span class="site-nav-label">about</span>
+        </a>
+        <a
+          href="/projects"
+          aria-current={isIndex ? 'page' : isProjects ? 'true' : undefined}
+        >
+          <span class="site-accent-slot" aria-hidden="true">
+            {isProjects && (
+              <span
+                class="site-accent site-accent--projects"
+                aria-hidden="true"
+                transition:name="site-accent"
+                transition:animate="fade"
+              >●</span>
+            )}
+          </span>
+          <span class="site-nav-label">projects</span>
         </a>
         <a
           href="/contact"

@@ -271,7 +271,7 @@ export function facetsOnly(interests: Interest[]): Interest[] {
  * not a broken one.
  */
 export function tagHref(tag: string): string {
-  return `/?tags=${encodeURIComponent(tag)}`;
+  return `/projects?tags=${encodeURIComponent(tag)}`;
 }
 
 /**

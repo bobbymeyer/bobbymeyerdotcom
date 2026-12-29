@@ -1,9 +1,158 @@
+/* The name, as large as the measure allows: a `.display-title`, which fills
+   the line at any width measured against this layout. Magenta multiplied,
+   so where it crosses the portrait the photograph darkens through it the way
+   a second plate would. */
+.about-layout {
+  container-type: inline-size;
+  /* Its own height, never stretched. The body stretches main to the window so
+     the footer sits at the foot of a short page, and that stretch would
+     otherwise reach in here and be shared out between the rows. */
+  align-self: start;
+}
+
+.about-name {
+  grid-column: 1 / -1;
+  position: relative;
+  z-index: 1;
+  margin: 0 0 var(--page-gutter);
+  color: var(--ink-magenta);
+  pointer-events: none;
+  /* The ink of the b starts on the layout's edge, not its box: Outfit 600's
+     b carries 0.058em of space before its stem, which at this size is about
+     eleven pixels of the name standing in from the copy under it. */
+  margin-left: -0.058em;
+}
+
+/* The portrait, cut from its wall, sits back a little from the type. */
+.about-layout .page-photo img {
+  opacity: 0.8;
+}
+
+/* The interests card, inside the portrait. It hangs from the foot of the
+   frame with a margin on three sides and grows upward, so it stays in the
+   band where the shirt runs edge to edge as long as the list is short enough
+   to fit there. */
+.about-layout .page-photo {
+  position: relative;
+}
+
+.about-portrait-tags {
+  position: absolute;
+  right: var(--page-gap);
+  bottom: var(--page-gap);
+  left: var(--page-gap);
+  padding: calc(var(--page-gap) * 0.75);
+  border: 1px solid #000;
+  background: rgb(255 255 255 / 0.8);
+}
+
+.about-portrait-tags .about-interests {
+  margin-top: 0;
+}
+
+.about-portrait-tags .about-interests .about-tags {
+  margin-top: calc(var(--page-gap) / 4);
+}
+
+/* Vertical spacing runs on one scale, in the page's gap (1u, 14px): 1u
+   inside a group — paragraph to paragraph, the tags card, the statement to
+   the name it labels — 2u between the pieces of one section — the name, the
+   copy, the portrait — and 4u between
+   sections, the carousel and the footer.
+
+   Three fifths copy, two fifths portrait, from 640px, so a tablet gets the
+   same page as a desktop: everything in it is sized off the layout's width,
+   and only gets smaller. The page runs top to bottom: the statement, the
+   name across both columns, then the copy, each a row of its own so none can
+   run into another. The portrait stands on the foot of the copy and rises
+   from there, beside all three rows; it is meant to be the shorter. Were it
+   the taller, the grid would share the difference out between those rows
+   and open gaps in the text. */
+@media (min-width: 640px) {
+  .about-layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: auto auto auto;
+    column-gap: var(--page-gap);
+  }
+
+  .about-layout .about-statement {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .about-name {
+    grid-row: 2;
+  }
+
+  .about-layout .post-main {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  /* Standing on the baseline of the copy's last line, not the foot of its
+     line box: in Archivo at the body's 1.5 line height the baseline sits
+     0.416em above the box's bottom (half the leading, (1.5 - 1.088) / 2,
+     plus the 0.21em descender), so the portrait is lifted by that. */
+  .about-layout .post-aside {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: end;
+    margin-bottom: 0.416em;
+  }
+}
+
+/* Under the copy, stacked, 2u below it. */
+.about-layout .page-photo {
+  margin-top: var(--page-gutter);
+}
+
+/* Stacked, the 2u is measured to the top of his head, not the top of the
+   frame: the cutout is empty above the hair for 29.1% of its width (349px of
+   1200, measured off the alpha), so the figure is pulled up by that — a
+   percentage margin is a share of the column's width, which is the image's.
+   The empty band then lies over the foot of the copy, so the figure lets
+   clicks through to the link under it, and only the tags card takes them. */
+@media (max-width: 639.98px) {
+  .about-layout .page-photo {
+    margin-top: calc(var(--page-gutter) - 29.1%);
+    pointer-events: none;
+  }
+
+  .about-portrait-tags {
+    pointer-events: auto;
+  }
+}
+
 /* The opening statement carries the page, so it is set a size up from the
-   body and given a measure of its own. */
+   body and given a measure of its own. 2u above it, and 1u to the name, which
+   it belongs to. */
 .about-statement {
+  grid-column: 1 / -1;
+  margin-top: var(--page-gutter);
+  margin-bottom: var(--page-gap);
   max-width: 32em;
-  font-size: var(--font-size-h4);
+  font-size: var(--font-size-h3);
   line-height: 1.35;
+  /* Likewise the d of "designer": 0.038em before its bowl in Archivo bold. */
+  text-indent: -0.038em;
+}
+
+.about-statement strong {
+  font-weight: 700;
+}
+
+/* A step down on a phone, so the line fits the narrow column without
+   wrapping into a second. */
+@media (max-width: 639.98px) {
+  .about-statement {
+    font-size: var(--font-size-h5);
+  }
+}
+
+/* The introduction opens the copy under the name, at the body’s size and
+   a reading measure of its own. */
+.about-intro {
+  max-width: 40em;
 }
 
 .about-interests {
@@ -76,23 +225,37 @@
 .about-interests .about-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(var(--page-gap) / 2) var(--page-gap);
-  margin: var(--page-gap) 0 0;
+  /* No gap either way: each chip's own padding spaces the words, a third of
+     a gap a side, and the rows sit chip on chip. */
+  gap: 0;
+  /* Pulled left by a chip's inline padding: with no outline to show where a
+     chip starts, it is the word that should line up with the sentence. */
+  margin: var(--page-gap) 0 0 calc(var(--page-gap) / -3);
   padding: 0;
   list-style: none;
 }
 
 .about-tag {
   padding: calc(var(--page-gap) / 4) calc(var(--page-gap) / 2);
-  border: 1px solid #000;
   font-size: 0.857em;
   font-weight: 600;
   letter-spacing: 0.02em;
-  line-height: var(--line-height);
+  line-height: 1.25;
 }
 
 .about-copy > p + p {
   margin-top: var(--page-gap);
+}
+
+/* post.css gives every paragraph in an article a gap above and below. At the
+   ends of the copy those would add to the 2u under the name and leave a gap
+   under the last line that the portrait would stand on, so they come off. */
+.about-copy > :first-child {
+  margin-top: 0;
+}
+
+.about-copy > :last-child {
+  margin-bottom: 0;
 }
 
 /* A tag is a way into the projects carrying it now, so the whole chip is the
@@ -111,7 +274,7 @@
 
 .about-tags .about-tag a {
   display: block;
-  padding: calc(var(--page-gap) / 4) calc(var(--page-gap) / 2);
+  padding: calc(var(--page-gap) / 8) calc(var(--page-gap) / 3);
   border: 0;
   background: none;
   color: inherit;
