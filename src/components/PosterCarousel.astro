@@ -2,6 +2,7 @@
 import type { ImageMetadata } from 'astro';
 import { Image, getImage } from 'astro:assets';
 import { POST_PALETTE } from '@/palette';
+import { FULL_WIDTH, THUMB_HEIGHT, animatedSrc, posterFiles } from '@/lib/posters';
 import '@/styles/carousel.css';
 
 /**
@@ -12,6 +13,12 @@ import '@/styles/carousel.css';
  * Each keeps the proportions of its design: the strip holds them all to one
  * height and lets the width follow, and the modal fits the same ratio to the
  * window. The ratio comes from the file itself.
+ *
+ * Every poster is sized for the web however large the file dropped in: a
+ * still one by Astro, an animated one by `/posters/`, which keeps its frames
+ * where Astro would keep only the first. An animated poster moves in the
+ * modal; on the strip it is its first frame, and moves only while it is
+ * pointed at or focused.
  *
  * With the folder empty the strip shows placeholders instead, boxes in the
  * palette's colours cycling through common poster formats, so the page still
@@ -27,31 +34,25 @@ type Poster = {
   height: number;
   color?: string;
   image?: ImageMetadata;
+  /** An animated poster's strip copy, its first frame, drawn by `/posters/` rather than by Astro. */
+  thumb?: string;
+  /** The same, moving, for while it is pointed at. */
+  hover?: string;
   full?: string;
 };
 
-const files = import.meta.glob<{ default: ImageMetadata }>(
-  '/src/assets/carousel-images/*.{png,jpg,jpeg,webp,avif,gif,svg}',
-  { eager: true },
-);
-
-/** A filename as words, for the button's label: `bus-stops_02.png` → `bus stops 02`. */
-function nameFrom(path: string): string {
-  const base = path.split('/').pop()!.replace(/\.[^.]+$/, '');
-  return base.replace(/[-_]+/g, ' ').trim();
-}
-
-/** The modal's copy: as wide as a large screen will show it, and no wider. */
-const FULL_WIDTH = 2000;
-
 const images: Poster[] = await Promise.all(
-  Object.keys(files)
-    .sort()
-    .map(async (path) => {
-      const image = files[path]!.default;
-      const full = await getImage({ src: image, width: Math.min(FULL_WIDTH, image.width) });
-      return { name: nameFrom(path), width: image.width, height: image.height, image, full: full.src };
-    }),
+  (await posterFiles()).map(async (poster) => {
+    const { image } = poster;
+    const sizes = poster.animated
+      ? {
+          thumb: animatedSrc(poster, 'thumb'),
+          hover: animatedSrc(poster, 'hover'),
+          full: animatedSrc(poster, 'full'),
+        }
+      : { full: (await getImage({ src: image, width: Math.min(FULL_WIDTH, image.width) })).src };
+    return { name: poster.name, width: image.width, height: image.height, image, ...sizes };
+  }),
 );
 
 const FORMATS = [
@@ -86,8 +87,9 @@ const runOf = (list: Poster[]) =>
 const repeats = Math.max(1, Math.ceil(SET_WIDTH / runOf(source)));
 const posters = Array.from({ length: repeats }, () => source).flat();
 
-/** Thumbnail height in pixels: twice the most the strip shows, for sharpness. */
-const THUMB_HEIGHT = POSTER_HEIGHT * 2;
+/** The strip's width for a poster, at `THUMB_HEIGHT` and never past the file's own. */
+const thumbWidth = (poster: Poster) =>
+  Math.min(poster.width, Math.round((poster.width / poster.height) * THUMB_HEIGHT));
 ---
 
 <section class="poster-carousel" aria-label="posters" data-poster-carousel>
@@ -112,13 +114,25 @@ const THUMB_HEIGHT = POSTER_HEIGHT * 2;
               data-poster-name={poster.name}
               tabindex={copy === 1 ? -1 : undefined}
             >
-              {poster.image && (
-                <Image
-                  src={poster.image}
+              {/*
+                An animated poster's moving copy, laid over its still and
+                given its source only when it is pointed at — see
+                `poster-carousel.ts`.
+              */}
+              {poster.hover && (
+                <img class="poster-carousel-moving" alt="" data-poster-moving={poster.hover} />
+              )}
+              {poster.thumb ? (
+                <img
+                  src={poster.thumb}
                   alt=""
-                  width={Math.min(poster.width, Math.round((poster.width / poster.height) * THUMB_HEIGHT))}
+                  width={thumbWidth(poster)}
+                  height={Math.round((thumbWidth(poster) / poster.width) * poster.height)}
                   loading="lazy"
+                  decoding="async"
                 />
+              ) : poster.image && (
+                <Image src={poster.image} alt="" width={thumbWidth(poster)} loading="lazy" />
               )}
               <span class="visually-hidden">open {poster.name} full size</span>
             </button>
