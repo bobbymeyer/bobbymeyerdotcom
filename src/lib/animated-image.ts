@@ -46,6 +46,23 @@ export async function webAnimation(bytes: Uint8Array, fit: Fit): Promise<Buffer>
     .toBuffer();
 }
 
+/**
+ * The first frame of an animated image as a still WebP, resized to `fit`. An
+ * animated PNG's first frame is taken from the decoded animation rather than
+ * read by sharp, since sharp reads the still a PNG keeps for viewers that do
+ * not animate, which need not be one of the frames.
+ */
+export async function webStill(bytes: Uint8Array, fit: Fit): Promise<Buffer> {
+  const resize = { ...fit, withoutEnlargement: true };
+  if (!(bytes[0] === 0x89 && ascii(bytes, 1, 3) === 'PNG')) {
+    return sharp(bytes).resize(resize).webp({ quality: QUALITY }).toBuffer();
+  }
+
+  const animation = await decodeApng(bytes);
+  const raw = { width: animation.width, height: animation.height, channels: 4 as const };
+  return sharp(animation.frames[0], { raw }).resize(resize).webp({ quality: QUALITY }).toBuffer();
+}
+
 /** An APNG carries an `acTL` chunk, with its frame count, before the first `IDAT`. */
 function pngIsAnimated(bytes: Uint8Array): boolean {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

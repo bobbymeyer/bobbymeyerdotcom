@@ -29,11 +29,15 @@ export const FULL_WIDTH = 2000;
 /** The strip's: twice the 200px the posters stand at most, for sharpness. */
 export const THUMB_HEIGHT = 400;
 
-/** The two web copies an animated poster gets, by the suffix on their address. */
+/**
+ * The two web copies an animated poster gets, by the suffix on their address.
+ * Only the modal's moves: the strip is already drifting, and a row of posters
+ * each changing on its own beat as well is too much going on.
+ */
 export const ANIMATED_SIZES = {
-  full: { width: FULL_WIDTH },
-  thumb: { height: THUMB_HEIGHT },
-} satisfies Record<string, Fit>;
+  full: { fit: { width: FULL_WIDTH }, moving: true },
+  thumb: { fit: { height: THUMB_HEIGHT }, moving: false },
+} satisfies Record<string, { fit: Fit; moving: boolean }>;
 
 export type AnimatedSize = keyof typeof ANIMATED_SIZES;
 

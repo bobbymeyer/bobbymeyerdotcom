@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import sharp from 'sharp';
-import { isAnimated, webAnimation } from './animated-image.ts';
+import { isAnimated, webAnimation, webStill } from './animated-image.ts';
 
 /** Two 2×2 frames, red then blue, 200ms each. */
 const APNG = Buffer.from(
@@ -77,4 +77,17 @@ test('a web copy of an animated GIF keeps its frames, and is not enlarged', asyn
   assert.equal(meta.pages, 3);
   assert.deepEqual(meta.delay, [100, 200, 300]);
   assert.equal(meta.width, 4);
+});
+
+test('a still of an animated PNG is its first frame, and only that', async () => {
+  const still = await webStill(APNG, {});
+  const meta = await sharp(still).metadata();
+  assert.equal(meta.pages, undefined);
+  const [r, , b] = await sharp(still).ensureAlpha().raw().toBuffer();
+  assert.ok(r! > 200 && b! < 60, `the still is red, got ${[r, b]}`);
+});
+
+test('a still of an animated GIF is a single frame', async () => {
+  const gif = await sharp(await frames(), { join: { animated: true } }).gif().toBuffer();
+  assert.equal((await sharp(await webStill(gif, { height: 2 })).metadata()).pages, undefined);
 });

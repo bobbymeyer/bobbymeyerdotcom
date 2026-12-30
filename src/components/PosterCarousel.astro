@@ -16,7 +16,8 @@ import '@/styles/carousel.css';
  *
  * Every poster is sized for the web however large the file dropped in: a
  * still one by Astro, an animated one by `/posters/`, which keeps its frames
- * where Astro would keep only the first.
+ * where Astro would keep only the first. An animated poster moves only in the
+ * modal; on the strip it is its first frame.
  *
  * With the folder empty the strip shows placeholders instead, boxes in the
  * palette's colours cycling through common poster formats, so the page still
@@ -32,7 +33,7 @@ type Poster = {
   height: number;
   color?: string;
   image?: ImageMetadata;
-  /** An animated poster's strip copy, drawn by `/posters/` rather than by Astro. */
+  /** An animated poster's strip copy, its first frame, drawn by `/posters/` rather than by Astro. */
   thumb?: string;
   full?: string;
 };

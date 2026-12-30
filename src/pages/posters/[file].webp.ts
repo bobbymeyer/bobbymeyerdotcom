@@ -1,7 +1,7 @@
 /**
  * `/posters/<file>-full.webp` and `/posters/<file>-thumb.webp` — the web
- * copies of an animated poster on about's strip, the one for the modal and
- * the one for the strip.
+ * copies of an animated poster on about's strip: the modal's, which moves,
+ * and the strip's, its first frame held still.
  *
  * Astro sizes the still posters itself. It would size the animated ones too,
  * but it reads only the first frame of an animated PNG, and a poster that
@@ -10,7 +10,7 @@
  * build time, like the social cards.
  */
 import type { APIRoute } from 'astro';
-import { webAnimation } from '@/lib/animated-image';
+import { webAnimation, webStill } from '@/lib/animated-image';
 import { ANIMATED_SIZES, posterFiles, readPoster, type AnimatedSize, type PosterFile } from '@/lib/posters';
 
 export async function getStaticPaths() {
@@ -25,7 +25,9 @@ export async function getStaticPaths() {
 
 export const GET: APIRoute = async ({ props }) => {
   const { poster, size } = props as { poster: PosterFile; size: AnimatedSize };
-  const webp = await webAnimation(await readPoster(poster), ANIMATED_SIZES[size]);
+  const { fit, moving } = ANIMATED_SIZES[size];
+  const bytes = await readPoster(poster);
+  const webp = moving ? await webAnimation(bytes, fit) : await webStill(bytes, fit);
 
   return new Response(new Uint8Array(webp), {
     headers: {
