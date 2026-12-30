@@ -16,8 +16,9 @@ import '@/styles/carousel.css';
  *
  * Every poster is sized for the web however large the file dropped in: a
  * still one by Astro, an animated one by `/posters/`, which keeps its frames
- * where Astro would keep only the first. An animated poster moves only in the
- * modal; on the strip it is its first frame.
+ * where Astro would keep only the first. An animated poster moves in the
+ * modal; on the strip it is its first frame, and moves only while it is
+ * pointed at or focused.
  *
  * With the folder empty the strip shows placeholders instead, boxes in the
  * palette's colours cycling through common poster formats, so the page still
@@ -35,6 +36,8 @@ type Poster = {
   image?: ImageMetadata;
   /** An animated poster's strip copy, its first frame, drawn by `/posters/` rather than by Astro. */
   thumb?: string;
+  /** The same, moving, for while it is pointed at. */
+  hover?: string;
   full?: string;
 };
 
@@ -42,7 +45,11 @@ const images: Poster[] = await Promise.all(
   (await posterFiles()).map(async (poster) => {
     const { image } = poster;
     const sizes = poster.animated
-      ? { thumb: animatedSrc(poster, 'thumb'), full: animatedSrc(poster, 'full') }
+      ? {
+          thumb: animatedSrc(poster, 'thumb'),
+          hover: animatedSrc(poster, 'hover'),
+          full: animatedSrc(poster, 'full'),
+        }
       : { full: (await getImage({ src: image, width: Math.min(FULL_WIDTH, image.width) })).src };
     return { name: poster.name, width: image.width, height: image.height, image, ...sizes };
   }),
@@ -107,6 +114,14 @@ const thumbWidth = (poster: Poster) =>
               data-poster-name={poster.name}
               tabindex={copy === 1 ? -1 : undefined}
             >
+              {/*
+                An animated poster's moving copy, laid over its still and
+                given its source only when it is pointed at — see
+                `poster-carousel.ts`.
+              */}
+              {poster.hover && (
+                <img class="poster-carousel-moving" alt="" data-poster-moving={poster.hover} />
+              )}
               {poster.thumb ? (
                 <img
                   src={poster.thumb}

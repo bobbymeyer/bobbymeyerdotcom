@@ -1,7 +1,8 @@
 /**
- * `/posters/<file>-full.webp` and `/posters/<file>-thumb.webp` — the web
- * copies of an animated poster on about's strip: the modal's, which moves,
- * and the strip's, its first frame held still.
+ * `/posters/<file>-full.webp`, `-thumb.webp` and `-hover.webp` — the web
+ * copies of an animated poster on about's strip: the modal's, which moves;
+ * the strip's, its first frame held still; and the strip's while it is
+ * pointed at, which moves.
  *
  * Astro sizes the still posters itself. It would size the animated ones too,
  * but it reads only the first frame of an animated PNG, and a poster that

@@ -9,6 +9,44 @@
  * should still be where you left it when you come back.
  */
 
+/** For anyone who has asked for less motion, a poster stays still under the pointer too. */
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+/**
+ * An animated poster moves while it is pointed at or focused — the same two
+ * moments it comes up in colour — and stands still on its first frame
+ * otherwise.
+ *
+ * The moving copy is given its source when the poster is pointed at and
+ * loses it when the pointer leaves, so nothing is fetched for a poster nobody
+ * points at, and each time it starts again from the first frame, the frame
+ * the still underneath has been showing.
+ */
+function playOnHover(button: HTMLButtonElement, moving: HTMLImageElement): void {
+  const play = () => {
+    if (reducedMotion.matches || moving.hasAttribute('src')) return;
+    moving.src = moving.dataset.posterMoving!;
+  };
+  const stop = () => {
+    // Left by the pointer but still focused, or the other way round: it keeps moving.
+    if (button.matches(':hover, :focus-visible')) return;
+    moving.removeAttribute('src');
+    delete moving.dataset.playing;
+  };
+
+  moving.addEventListener('load', () => {
+    if (moving.hasAttribute('src')) moving.dataset.playing = '';
+  });
+  button.addEventListener('pointerenter', (event) => {
+    if (event.pointerType === 'mouse') play();
+  });
+  button.addEventListener('pointerleave', stop);
+  button.addEventListener('focus', () => {
+    if (button.matches(':focus-visible')) play();
+  });
+  button.addEventListener('blur', stop);
+}
+
 export function initPosterCarousel(): void {
   const carousel = document.querySelector<HTMLElement>('[data-poster-carousel]');
   const dialog = carousel?.querySelector<HTMLDialogElement>('[data-poster-modal]');
@@ -21,6 +59,9 @@ export function initPosterCarousel(): void {
   carousel.dataset.wired = 'true';
 
   for (const button of carousel.querySelectorAll<HTMLButtonElement>('[data-poster-open]')) {
+    const moving = button.querySelector<HTMLImageElement>('[data-poster-moving]');
+    if (moving) playOnHover(button, moving);
+
     button.addEventListener('click', () => {
       const poster = getComputedStyle(button);
       for (const name of ['--poster-color', '--poster-w', '--poster-h']) {
