@@ -7,6 +7,7 @@
  * posters move.
  */
 import type { ImageMetadata } from 'astro';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -21,6 +22,8 @@ export type PosterFile = {
   slug: string;
   image: ImageMetadata;
   animated: boolean;
+  /** A fingerprint of the file, for the web copies' addresses. */
+  hash: string;
 };
 
 /** The modal's copy: as wide as a large screen will show it, and no wider. */
@@ -43,9 +46,25 @@ export const ANIMATED_SIZES = {
 
 export type AnimatedSize = keyof typeof ANIMATED_SIZES;
 
+/**
+ * The name an animated poster's web copy is served under, without its
+ * extension. It carries a fingerprint of the file and of how the copy is
+ * drawn, because the copies are served to be cached for a year: when either
+ * changes the address does too, rather than a browser holding on to the old
+ * picture — as it did when the strip's copies stopped moving.
+ */
+export function animatedName(poster: PosterFile, size: AnimatedSize): string {
+  const recipe = createHash('sha256')
+    .update(poster.hash)
+    .update(JSON.stringify(ANIMATED_SIZES[size]))
+    .digest('hex')
+    .slice(0, 8);
+  return `${poster.slug}-${size}.${recipe}`;
+}
+
 /** Where an animated poster's web copy is served. */
 export const animatedSrc = (poster: PosterFile, size: AnimatedSize) =>
-  `/posters/${poster.slug}-${size}.webp`;
+  `/posters/${animatedName(poster, size)}.webp`;
 
 const files = import.meta.glob<{ default: ImageMetadata }>(
   '/src/assets/carousel-images/*.{png,jpg,jpeg,webp,avif,gif,svg}',
@@ -60,12 +79,14 @@ export async function posterFiles(): Promise<PosterFile[]> {
       .sort()
       .map(async (path) => {
         const slug = path.split('/').pop()!.replace(/\.[^.]+$/, '');
+        const bytes = await readFile(join(process.cwd(), path));
         return {
           path,
           name: slug.replace(/[-_]+/g, ' ').trim(),
           slug,
           image: files[path]!.default,
-          animated: isAnimated(await readFile(join(process.cwd(), path))),
+          animated: isAnimated(bytes),
+          hash: createHash('sha256').update(bytes).digest('hex'),
         };
       }),
   );

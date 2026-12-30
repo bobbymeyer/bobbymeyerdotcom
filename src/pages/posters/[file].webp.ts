@@ -1,5 +1,5 @@
 /**
- * `/posters/<file>-full.webp`, `-thumb.webp` and `-hover.webp` — the web
+ * `/posters/<file>-full.<hash>.webp`, `-thumb.…` and `-hover.…` — the web
  * copies of an animated poster on about's strip: the modal's, which moves;
  * the strip's, its first frame held still; and the strip's while it is
  * pointed at, which moves.
@@ -12,13 +12,13 @@
  */
 import type { APIRoute } from 'astro';
 import { webAnimation, webStill } from '@/lib/animated-image';
-import { ANIMATED_SIZES, posterFiles, readPoster, type AnimatedSize, type PosterFile } from '@/lib/posters';
+import { ANIMATED_SIZES, animatedName, posterFiles, readPoster, type AnimatedSize, type PosterFile } from '@/lib/posters';
 
 export async function getStaticPaths() {
   const posters = (await posterFiles()).filter((poster) => poster.animated);
   return posters.flatMap((poster) =>
     (Object.keys(ANIMATED_SIZES) as AnimatedSize[]).map((size) => ({
-      params: { file: `${poster.slug}-${size}` },
+      params: { file: animatedName(poster, size) },
       props: { poster, size },
     })),
   );
