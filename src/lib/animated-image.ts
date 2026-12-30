@@ -1,17 +1,49 @@
+import sharp from 'sharp';
+import { decodeApng } from './apng.ts';
+
 /**
  * Whether an image file holds more than one frame.
  *
- * The carousel's modal shows a resized copy of each poster, and the resize
- * runs through sharp, which keeps a GIF's or a WebP's frames but reads only
- * the first of an animated PNG's. An animated poster is shown as its own file
- * instead, so this has to tell one from a still without decoding anything:
- * each format says so in its first few chunks.
+ * Astro resizes images through sharp, which keeps a GIF's or a WebP's frames
+ * but reads only the first of an animated PNG's, so an animated poster is
+ * resized by `webAnimation` instead. This tells one from a still without
+ * decoding anything: each format says so in its first few chunks.
  */
 export function isAnimated(bytes: Uint8Array): boolean {
   if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47])) return pngIsAnimated(bytes);
   if (ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 4) === 'WEBP') return webpIsAnimated(bytes);
   if (ascii(bytes, 0, 4) === 'GIF8') return gifIsAnimated(bytes);
   return false;
+}
+
+/** How large a web copy may be. Either side may be left out; neither is enlarged. */
+export type Fit = { width?: number; height?: number };
+
+/** The quality the web copies are encoded at: 90 keeps a fine grain, 80 smooths it out. */
+const QUALITY = 90;
+
+/**
+ * An animated image as an animated WebP, resized to `fit`, every frame and
+ * its timing kept. GIFs and WebPs sharp reads whole; an animated PNG is
+ * decoded frame by frame, and each frame resized before they are joined,
+ * since sharp keeps the frames of a join only when nothing else is done to it.
+ */
+export async function webAnimation(bytes: Uint8Array, fit: Fit): Promise<Buffer> {
+  const resize = { ...fit, withoutEnlargement: true };
+  if (!(bytes[0] === 0x89 && ascii(bytes, 1, 3) === 'PNG')) {
+    return sharp(bytes, { pages: -1 }).resize(resize).webp({ quality: QUALITY }).toBuffer();
+  }
+
+  const animation = await decodeApng(bytes);
+  const raw = { width: animation.width, height: animation.height, channels: 4 as const };
+  const frames = await Promise.all(
+    animation.frames.map((frame) =>
+      sharp(frame, { raw }).resize(resize).png({ compressionLevel: 0 }).toBuffer(),
+    ),
+  );
+  return sharp(frames, { join: { animated: true } })
+    .webp({ quality: QUALITY, delay: animation.delays.map(Math.round), loop: animation.loop })
+    .toBuffer();
 }
 
 /** An APNG carries an `acTL` chunk, with its frame count, before the first `IDAT`. */
