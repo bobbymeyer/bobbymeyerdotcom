@@ -2,4 +2,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://bobbymeyer.com/sitemap-index.xml
+Sitemap: https://www.bobbymeyer.com/sitemap-index.xml

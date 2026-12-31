@@ -3,7 +3,7 @@ import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 
 export default defineConfig({
-  site: 'https://bobbymeyer.com',
+  site: 'https://www.bobbymeyer.com',
   integrations: [
     mdx(),
     // Writes /sitemap-index.xml and /sitemap-0.xml, which public/robots.txt
