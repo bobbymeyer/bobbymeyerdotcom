@@ -114,6 +114,7 @@ const thumbWidth = (poster: Poster) =>
               data-poster-name={poster.name}
               tabindex={copy === 1 ? -1 : undefined}
             >
+              <span class="visually-hidden">open</span>
               {/*
                 An animated poster's moving copy, laid over its still and
                 given its source only when it is pointed at — see
@@ -125,16 +126,16 @@ const thumbWidth = (poster: Poster) =>
               {poster.thumb ? (
                 <img
                   src={poster.thumb}
-                  alt=""
+                  alt={poster.name}
                   width={thumbWidth(poster)}
                   height={Math.round((thumbWidth(poster) / poster.width) * poster.height)}
                   loading="lazy"
                   decoding="async"
                 />
               ) : poster.image && (
-                <Image src={poster.image} alt="" width={thumbWidth(poster)} loading="lazy" />
+                <Image src={poster.image} alt={poster.name} width={thumbWidth(poster)} loading="lazy" />
               )}
-              <span class="visually-hidden">open {poster.name} full size</span>
+              <span class="visually-hidden">full size</span>
             </button>
           </li>
         ))}
