@@ -73,9 +73,11 @@ last commit on the repo's default branch, so a project that moves comes back to
 the top of its band on the next build. Every card is one field wide; featuring
 is carried by the order alone. See **Tags**.
 
-A project page sets a project out in two fields: the note and the README on the
-left across three of four, and on the right the repository's own account of
-itself — the splash and the facts under it.
+A project page is one column. The header is the date, the title, the summary,
+then the facts: source, about (the note's subject tags) and built with (its
+stack). Each tag and stack name links to `/projects?tags=<name>`. The facts run
+on one line from 1200px and stack below it. The note and the README follow at
+the full width.
 
 Nothing here is checked in. Push to a project, and the site says so the next time
 it builds.
@@ -121,8 +123,7 @@ tags: [post, generative, typography]
 stack: [typescript]
 ```
 
-It has no README and no version, and its page has the splash and no
-facts under it. A post missing its title or its date stops the build.
+It has no README and no version, and its page has no source in the facts. A post missing its title or its date stops the build.
 
 ### Tags
 
@@ -198,7 +199,8 @@ always reads fresh.
 
 ### Marginalia
 
-Wrap anything that can sit in the right column at wide widths:
+Wrap anything that can sit in the right column at wide widths, on a page that
+has one (`.post-aside`):
 
 ```html
 <div class="marginalia">
@@ -214,7 +216,8 @@ At 1200px and up, the block moves beside the nearest preceding paragraph,
 heading, or list — skipping other marginalia and decorative elements in
 between. Optional `data-anchor="section-id"` pins it to a specific heading.
 If the margin row is taken, the block stays inline in the article with a lighter
-indented treatment (`.marginalia-inline`).
+indented treatment (`.marginalia-inline`). A project page has no right column,
+so marginalia there stay in the article.
 
 ### Layout widths
 
@@ -222,11 +225,10 @@ indented treatment (`.marginalia-inline`).
 | --- | --- | --- | --- |
 | Phone (&lt; 640px) | 1 | Stacked | Stacked |
 | Tablet (640–1199px) | 2 | Two up, featured first | Stacked |
-| Desktop (1200–1599px) | 4 | Four up, featured first | Note + readme, then the rail |
+| Desktop (1200–1599px) | 4 | Four up, featured first | One column, facts on one line |
 | Ultrawide (1600px+) | 4, capped width | As above | As above |
 
-Prose in the note and the README keeps a 70ch measure on the wide layouts —
-three fields of body text runs past 160 characters otherwise. Tables, code,
+Prose in the note and the README keeps a 70ch measure on the wide layouts. Tables, code,
 figures, sketches and marginalia go on using the full width.
 
 ## Interests
