@@ -36,7 +36,7 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
 ---
 
 <Base
-  title={project.title}
+  title={withoutMark(project.title)}
   description={project.summary}
   image={`/og/${project.slug}.png`}
   ogType="article"
