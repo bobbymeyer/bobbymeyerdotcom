@@ -14,8 +14,7 @@ sentence across all nine.
 Per featured project, a few hundred words: why you built it, the constraint
 or the joke at the heart of it, what turned out to be hard, what you would do
 differently. The note sets above the README, and the three fields it has to
-be interesting in are the reason the merge list moved off the left of the
-project page.
+be interesting in are what the project page is laid out around.
 
 Currently featured: `treegen`, `music for bus stops`. That was a guess —
 change it.
@@ -50,7 +49,3 @@ demand — `src/scripts/albers.ts` is the shortest of them to borrow from.
 - **The its-swiss specimen** is an iframe with a hardcoded `height="7800"`
   fallback and a script that corrects it once the frame reports its own
   height. Fine, but it is a lot of machinery for one embed.
-- **Dependabot in the merge list.** "Bump actions/checkout from 4 to 5" is
-  carried at the same weight as real work. Filtering authors named
-  `dependabot[bot]` out of `buildTimeline` in `src/lib/project-entries.ts`
-  would be a few lines.

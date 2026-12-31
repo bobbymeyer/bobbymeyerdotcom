@@ -1,43 +1,22 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { POST_PALETTE } from '@/palette';
 import { PROJECTS, projectSlug, isFeatured, isInteractive, type ProjectDef } from '@/projects';
-import { cleanReadmeHtml, cleanNote } from '@/lib/github-text';
+import { cleanReadmeHtml } from '@/lib/github-text';
 import {
   ghHtml,
   ghJson,
   hasToken,
   type Commit,
-  type PullRequest,
   type Release,
   type Repo,
   type Tag,
 } from '@/lib/github';
 
-/** How many merged pull requests a project's timeline shows. */
-const TIMELINE_LIMIT = 25;
-
-/**
- * A merged pull request, with whatever was said about it when it went in: the
- * description if it has one, otherwise the body of the merge commit. Squash
- * merges put the description in the commit and plain merges do not, so the two
- * together cover both without a request per pull request in the common case.
- */
-const MERGE_COMMIT_LOOKUPS = 10;
-
-export interface TimelineEntry {
-  number: number;
-  title: string;
-  url: string;
-  mergedAt: Date;
-  author: string | null;
-  note: string | null;
-}
-
 export interface ProjectEntry {
   /**
    * A project is a repository in `src/projects.ts`, and may have a note. A
    * post is a note tagged `post` with no repository behind it: it has no
-   * README, no merges and no version, and says its own title and dates.
+   * README and no version, and says its own title and dates.
    */
   kind: 'project' | 'post';
   slug: string;
@@ -88,7 +67,6 @@ export interface ProjectEntry {
     archived: boolean;
   } | null;
   readmeHtml: string | null;
-  timeline: TimelineEntry[];
   note: CollectionEntry<'posts'> | null;
 }
 
@@ -211,20 +189,18 @@ async function load(
   if (!repo) throw new Error(`[projects] ${project.repo} is not readable — check src/projects.ts.`);
   if (repo.private) {
     throw new Error(
-      `[projects] ${project.repo} is private. The site is public and the README and pull ` +
-        'request titles would be too; make the repository public or take it out of src/projects.ts.',
+      `[projects] ${project.repo} is private. The site is public and the README would be ` +
+        'too; make the repository public or take it out of src/projects.ts.',
     );
   }
 
-  const [readme, release, tags, pulls, head] = await Promise.all([
+  const [readme, release, tags, head] = await Promise.all([
     ghHtml(`${path}/readme`),
     ghJson<Release>(`${path}/releases/latest`),
     ghJson<Tag[]>(`${path}/tags?per_page=1`),
-    ghJson<PullRequest[]>(`${path}/pulls?state=closed&sort=updated&direction=desc&per_page=100`),
     ghJson<Commit[]>(`${path}/commits?sha=${encodeURIComponent(repo.default_branch)}&per_page=1`),
   ]);
 
-  const timeline = await buildTimeline(path, pulls ?? []);
   const lastCommit = head?.[0]?.commit.committer?.date;
   const version = versionOf(repo, release, tags?.[0] ?? null);
 
@@ -257,7 +233,6 @@ async function load(
     readmeHtml: readme
       ? cleanReadmeHtml(readme, { nameWithOwner: repo.full_name, branch: repo.default_branch })
       : null,
-    timeline,
     note: notes.get(slug) ?? null,
   };
 }
@@ -266,7 +241,7 @@ async function load(
  * A standalone post: a note with no repository behind it.
  *
  * Everything a project reads from GitHub, a post says in its frontmatter or
- * goes without — no README, no merges, no version. It is interactive when it
+ * goes without — no README, no version. It is interactive when it
  * runs a sketch, which is the same thing the mark means on a project: the
  * thing is here to be played with, not only read about.
  *
@@ -300,7 +275,6 @@ function postEntry(slug: string, note: CollectionEntry<'posts'>): ProjectEntry {
     updated: updated ?? date,
     repo: null,
     readmeHtml: null,
-    timeline: [],
     note,
   };
 }
@@ -321,36 +295,6 @@ function normalizeTags(tags: string[] | undefined): string[] {
   }
 
   return [...seen];
-}
-
-/** For comparing a note with a title: case, spacing and final stop are noise. */
-function flatten(text: string): string {
-  return text.trim().replace(/\s+/g, ' ').replace(/[.!?]+$/, '').toLowerCase();
-}
-
-/**
- * A timeline note with the entry's own title taken back out of it.
- *
- * Squash merges put the pull request title in the commit subject and plain
- * merges put it in the commit body, so the text that stands in for a missing
- * description very often *is* the title — and the title is already set, in
- * bold, directly above. A note that only repeats it says nothing twice, and a
- * note that opens with it and then goes on is worth keeping from the second
- * line. Everything else passes through as it came.
- */
-function withoutEchoOf(note: string | null, title: string): string | null {
-  if (!note) return null;
-
-  const wanted = flatten(title);
-  if (flatten(note) === wanted) return null;
-
-  const [first, ...rest] = note.split('\n');
-  if (flatten(first ?? '') === wanted) {
-    const remainder = rest.join('\n').trim();
-    return remainder || null;
-  }
-
-  return note;
 }
 
 /**
@@ -378,41 +322,4 @@ function versionOf(
     label: name.replace(/^v/, ''),
     url: release?.html_url ?? `${repo.html_url}/releases/tag/${encodeURIComponent(name)}`,
   };
-}
-
-async function buildTimeline(path: string, pulls: PullRequest[]): Promise<TimelineEntry[]> {
-  const merged = pulls
-    .filter((pull): pull is PullRequest & { merged_at: string } => Boolean(pull.merged_at))
-    .sort((a, b) => Date.parse(b.merged_at) - Date.parse(a.merged_at))
-    .slice(0, TIMELINE_LIMIT);
-
-  let lookups = 0;
-
-  return Promise.all(
-    merged.map(async (pull) => {
-      let note = cleanNote(pull.body);
-
-      if (!note && pull.merge_commit_sha && lookups < MERGE_COMMIT_LOOKUPS) {
-        lookups += 1;
-        const commit = await ghJson<Commit>(`${path}/commits/${pull.merge_commit_sha}`);
-        // The first line of a merge commit is "Merge pull request #n from …",
-        // which the entry already says. What is worth showing is under it.
-        note = cleanNote(commit?.commit.message.split('\n').slice(1).join('\n') ?? null);
-      }
-
-      // GitHub's default body for a merge commit *is* the pull request title,
-      // so a pull request merged without a description arrives here with a
-      // note that repeats the heading it would be set under. Say it once.
-      note = withoutEchoOf(note, pull.title);
-
-      return {
-        number: pull.number,
-        title: pull.title,
-        url: pull.html_url,
-        mergedAt: new Date(pull.merged_at),
-        author: pull.user?.login ?? null,
-        note,
-      };
-    }),
-  );
 }

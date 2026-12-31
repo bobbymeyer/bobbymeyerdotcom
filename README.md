@@ -33,7 +33,7 @@ src/
   site.ts                  # the name, the lede, the place — shared by index, about, cards
   lib/
     github.ts              # the GitHub API, with an on-disk cache
-    github-text.ts         # readme HTML and pull request bodies, tidied
+    github-text.ts         # readme HTML, tidied
     project-entries.ts     # a repo + its note, assembled into a page
     og.ts                  # the social card, drawn at build time
   pages/
@@ -42,7 +42,6 @@ src/
     posts/[...slug].astro  # one project page
     og/[slug].png.ts       # /og/<slug>.png, one card per project + /og/site.png
   components/
-    Timeline.astro         # the merged pull requests, under the splash
     RegMark.astro          # the registration target on an interactive splash
   content.config.ts        # the note schema (there is barely any)
   content/posts/           # optional note per project, named for its slug
@@ -66,8 +65,8 @@ TODO.md                    # what this site still needs, in order
 ## How the index works
 
 The index is a list of projects, and a project is a GitHub repository. At build
-time each repo in `src/projects.ts` is read for its description, its README, its
-latest release or tag, and its merged pull requests.
+time each repo in `src/projects.ts` is read for its description, its README and
+its latest release or tag.
 
 The order is three bands — featured, live, archived — and inside each one the
 last commit on the repo's default branch, so a project that moves comes back to
@@ -76,11 +75,7 @@ is carried by the order alone. See **Tags**.
 
 A project page sets a project out in two fields: the note and the README on the
 left across three of four, and on the right the repository's own account of
-itself — the splash, the facts under it, the merged pull requests under those,
-each with whatever was written about the merge. The merges had a field of their
-own on the far left until they didn't: that gave the loudest column on the page
-to a list of commit titles and pushed what the project actually *is* into the
-middle.
+itself — the splash and the facts under it.
 
 Nothing here is checked in. Push to a project, and the site says so the next time
 it builds.
@@ -126,7 +121,7 @@ tags: [post, generative, typography]
 stack: [typescript]
 ```
 
-It has no README, no merges and no version, and its page has the splash and no
+It has no README and no version, and its page has the splash and no
 facts under it. A post missing its title or its date stops the build.
 
 ### Tags

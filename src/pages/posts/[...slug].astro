@@ -1,7 +1,6 @@
 ---
 import { render } from 'astro:content';
 import Base from '@/layouts/Base.astro';
-import Timeline from '@/components/Timeline.astro';
 import { projectEntries, type ProjectEntry } from '@/lib/project-entries';
 import { formatPostDate } from '@/utils/format-post-date';
 import { withoutMark } from '@/utils/without-mark';
@@ -73,7 +72,7 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
           {project.splash && <img src={project.splash} alt="" />}
         </div>
         {/* A post has no repository, so it has no facts to set under the
-            splash and no merges under those: the splash stands alone. */}
+            splash: the splash stands alone. */}
         {repo && (
           <Fragment>
             <dl class="project-facts">
@@ -108,10 +107,6 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
                 </Fragment>
               )}
             </dl>
-
-            {/* The merges belong with the repository's other facts, under the
-                splash, rather than in a rail of their own beside the readme. */}
-            <Timeline entries={project.timeline} repoUrl={repo.url} />
           </Fragment>
         )}
       </aside>

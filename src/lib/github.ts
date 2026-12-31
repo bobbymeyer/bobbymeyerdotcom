@@ -130,16 +130,6 @@ export interface Repo {
   archived: boolean;
 }
 
-export interface PullRequest {
-  number: number;
-  title: string;
-  html_url: string;
-  body: string | null;
-  merged_at: string | null;
-  merge_commit_sha: string | null;
-  user: { login: string } | null;
-}
-
 export interface Commit {
   sha: string;
   html_url: string;

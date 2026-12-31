@@ -1,13 +1,10 @@
 /* A project page is two zones. Below 1200px they stack in reading order —
-   title, splash, facts, note, readme, then the merges. At 1200px the four fields
-   split 1–3 / 4: the note and the readme take the three on the left, and the
-   rail on the right is the repository's own account of itself, in the order
-   a reader wants it — the splash, the facts under it, the merges under those.
-   The merges used to have a field to themselves on the far left, which gave
-   the loudest column on the page to a list of commit titles and pushed what
-   the project actually *is* into the middle. What a project is, is the thing
-   that runs and the thing that is written about it; both are on the left now,
-   and a note or a sketch has three fields to be interesting in. */
+   title, splash, facts, note, readme. At 1200px the four fields split
+   1–3 / 4: the note and the readme take the three on the left, and the rail
+   on the right is the repository's own account of itself — the splash and
+   the facts under it. What a project is, is the thing that runs and the thing
+   that is written about it; both are on the left, and a note or a sketch has
+   three fields to be interesting in. */
 
 .project-layout {
   row-gap: var(--page-gap);
@@ -69,55 +66,6 @@
   letter-spacing: 0;
 }
 
-/* Inside the aside now, under the facts, with the gutter between them that
-   separates any two blocks in that column. */
-.project-timeline {
-  min-width: 0;
-  margin-top: var(--page-gutter);
-}
-
-/*
- * Below the split the rail is not a rail, and the three blocks in it want the
- * opposite of the order they are written in: stacked, the merges come *after*
- * what has been written about the project, where beside it they belong with
- * the repository's other facts, under the splash. Only one of those can be the
- * source order.
- *
- * So below the split the rail's box goes and its three blocks become items of
- * the layout grid in their own right, which is what lets one of them be sent
- * past the readme while the splash and the facts stay where they are. Nothing
- * moves in the markup, and the element is back above the split with the
- * marginalia still measuring against it.
- */
-@media (max-width: 1199.98px) {
-  .project-layout .post-aside {
-    display: contents;
-  }
-
-  /* Promoted, they are grid items now, and between 640 and the split the grid
-     has two fields — without this the splash and the facts would stand side by
-     side rather than one under the other. */
-  .project-layout .post-aside > * {
-    grid-column: 1 / -1;
-  }
-
-  .project-layout .project-timeline {
-    order: 1;
-  }
-
-  /* The layout's row gap now stands between them where their own margins used
-     to, so the facts drop theirs rather than adding to it. The merges keep a
-     margin, because down here they are not the last block of a rail — they are
-     the next part of the page after the readme. */
-  .project-layout .project-facts {
-    margin-top: 0;
-  }
-
-  .project-layout .project-timeline {
-    margin-top: var(--page-gap);
-  }
-}
-
 @media (min-width: 1200px) {
   .project-layout .project-header {
     grid-column: 1 / -1;
@@ -170,9 +118,8 @@
 /*
  * A sketch, moved out of the note into a row of its own under the text (see
  * the project page): the whole width of the layout, after the note, the
- * readme and the rail beside them, and below the split after the merges as
- * well. A note that links to its sketch rather than running it leaves the
- * row empty.
+ * readme and the rail beside them. A note that links to its sketch rather
+ * than running it leaves the row empty.
  */
 .project-sketch {
   grid-column: 1 / -1;
@@ -190,12 +137,10 @@
   }
 }
 
-/* Section labels — "Merged" over the rail, "Readme" over the readme. A rule
-   sits under each label, which is what says the thing below it came from
+/* Section labels — "Readme" over the readme. A rule sits under the label, which is what says the thing below it came from
    somewhere other than the page it is on. Rules hang under what they belong to,
    never over what comes next. */
-.post-article .project-section,
-.project-timeline .project-section {
+.post-article .project-section {
   margin: 0 0 var(--page-gap);
   padding-bottom: calc(var(--page-gap) / 2);
   border-bottom: 1px solid #000;
@@ -237,60 +182,8 @@
   overflow-wrap: anywhere;
 }
 
-/* The timeline itself. One merged pull request per entry: when it went in,
-   its number, its title, and whatever was written about the merge. */
-.timeline-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.timeline-item {
-  padding-bottom: var(--page-gap);
-  margin-bottom: var(--page-gap);
-  border-bottom: 1px solid #d4d4d4;
-}
-
-.timeline-item:last-child {
-  border-bottom: 0;
-}
-
-.timeline-meta {
-  display: flex;
-  gap: var(--page-gap);
-  font-size: 0.857em;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: var(--line-height);
-  opacity: 0.6;
-}
-
-.timeline-title {
-  margin-top: calc(var(--page-gap) / 4);
-  font-size: var(--font-size-h6);
-  font-weight: 600;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.timeline-note {
-  margin-top: calc(var(--page-gap) / 2);
-  font-size: 0.857em;
-  font-weight: 400;
-  line-height: 1.45;
-  opacity: 0.72;
-  white-space: pre-line;
-}
-
-.timeline-all {
-  margin-top: var(--page-gap);
-  font-size: 0.857em;
-  font-weight: 600;
-}
-
-/* Links in the rail and the facts read like links in an article: a hairline
-   under the text that thickens on hover. */
-.project-timeline a,
+/* Links in the facts read like links in an article: a hairline under the
+   text that thickens on hover. */
 .project-facts a {
   color: inherit;
   text-decoration: none;
@@ -300,19 +193,16 @@
 }
 
 @media (hover: hover) {
-  .project-timeline a:hover,
   .project-facts a:hover {
     border-bottom-color: currentColor;
     background: none;
   }
 }
 
-.project-timeline a:focus,
 .project-facts a:focus {
   outline: none;
 }
 
-.project-timeline a:focus-visible,
 .project-facts a:focus-visible {
   border-bottom-color: currentColor;
   background: none;
@@ -321,7 +211,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .project-timeline a,
   .project-facts a {
     transition: none;
   }
