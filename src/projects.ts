@@ -3,7 +3,7 @@
  *
  * Everything a project page shows that GitHub already knows — the title, the
  * description, the version, when it was published, when it last changed, the
- * README, the merged pull requests — is read from the repository at build
+ * README — is read from the repository at build
  * time. What stays here is the part GitHub has no opinion about: which repos
  * are projects, in what order they are declared, and what colour each one is.
  *
@@ -12,7 +12,7 @@
  *
  * A project may also have a note: `src/content/posts/<slug>.md`, whose body is
  * set above the README on the project page. It is optional — a project with no
- * note is the README and the timeline, and reads fine.
+ * note is the README, and reads fine.
  */
 import type { PostColor } from '@/palette';
 import { POST_PALETTE } from '@/palette';

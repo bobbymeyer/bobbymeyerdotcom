@@ -1,8 +1,8 @@
 ---
 import { render } from 'astro:content';
 import Base from '@/layouts/Base.astro';
-import Timeline from '@/components/Timeline.astro';
 import { projectEntries, type ProjectEntry } from '@/lib/project-entries';
+import { isFacet, tagHref } from '@/lib/interests';
 import { formatPostDate } from '@/utils/format-post-date';
 import { withoutMark } from '@/utils/without-mark';
 import '@/styles/post.css';
@@ -17,6 +17,10 @@ export async function getStaticPaths() {
 
 const { project } = Astro.props as { project: ProjectEntry };
 const { repo } = project;
+
+// Subjects only, as a card prints them: the kind is on every page and says
+// nothing on any of them.
+const subjects = project.tags.filter((tag) => !isFacet(tag));
 
 // A note may be frontmatter and nothing else — a project with tags to declare
 // and nothing written about it yet. That is a note for the about page's
@@ -54,11 +58,9 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
             <span class="post-updated">updated {formatPostDate(project.updated)}</span>
           )}
         </p>
-        <p class="display-lede project-lede" transition:name={`summary-${project.slug}`}>{project.summary}</p>
-        {project.repo?.archived && <p class="archived-note">archived</p>}
         {/* The name as the other pages set theirs, without the emoji its
             title opens with, fitted to the header's width (see
-            fit-title.ts). The content below is pulled up over its foot. */}
+            fit-title.ts). The summary and the facts follow it. */}
         <h1
           class="display-title project-title"
           data-fit-title
@@ -66,55 +68,37 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
         >
           {withoutMark(project.title)}{project.version && <sup>v{project.version}</sup>}
         </h1>
-      </header>
-
-      <aside class="post-aside">
-        <div class="splash" transition:name={`splash-${project.slug}`}>
-          {project.splash && <img src={project.splash} alt="" />}
-        </div>
-        {/* A post has no repository, so it has no facts to set under the
-            splash and no merges under those: the splash stands alone. */}
-        {repo && (
-          <Fragment>
-            <dl class="project-facts">
-              <dt>Source</dt>
-              <dd>
-                <a href={repo.url} rel="noopener">{repo.nameWithOwner}</a>
-              </dd>
-              {repo.homepage && (
-                <Fragment>
-                  <dt>Live</dt>
-                  <dd>
-                    <a href={repo.homepage} rel="noopener">
-                      {repo.homepage.replace(/^https?:\/\//, '').replace(/\/$/, '')}
-                    </a>
-                  </dd>
-                </Fragment>
-              )}
-              {project.version && (
-                <Fragment>
-                  <dt>Release</dt>
-                  <dd>
-                    {project.versionUrl
-                      ? <a href={project.versionUrl} rel="noopener">v{project.version}</a>
-                      : `v${project.version}`}
-                  </dd>
-                </Fragment>
-              )}
-              {repo.language && (
-                <Fragment>
-                  <dt>Written in</dt>
-                  <dd>{repo.language}</dd>
-                </Fragment>
-              )}
-            </dl>
-
-            {/* The merges belong with the repository's other facts, under the
-                splash, rather than in a rail of their own beside the readme. */}
-            <Timeline entries={project.timeline} repoUrl={repo.url} />
-          </Fragment>
+        <p class="display-lede project-lede" transition:name={`summary-${project.slug}`}>{project.summary}</p>
+        {(repo || subjects.length > 0 || project.stack.length > 0) && (
+          <dl class="project-facts">
+            {repo && (
+              <div class="project-fact">
+                <dt>source</dt>
+                <dd>
+                  <a href={repo.url} rel="noopener">{repo.nameWithOwner}</a>
+                </dd>
+              </div>
+            )}
+            {subjects.length > 0 && (
+              <div class="project-fact">
+                <dt>about</dt>
+                <dd>
+                  {subjects.map((tag) => <a href={tagHref(tag)}>{tag}</a>)}
+                </dd>
+              </div>
+            )}
+            {project.stack.length > 0 && (
+              <div class="project-fact">
+                <dt>built with</dt>
+                <dd>
+                  {project.stack.map((tool) => <a href={tagHref(tool)}>{tool}</a>)}
+                </dd>
+              </div>
+            )}
+          </dl>
         )}
-      </aside>
+        {project.repo?.archived && <p class="archived-note">archived</p>}
+      </header>
 
       <div class="post-main">
         {Note && (
@@ -135,7 +119,7 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
         A sketch in the note runs under the text, the whole width of the
         layout: the note opens with its container, and the script after this
         moves it here before the page is painted, so the note's prose and the
-        readme come first and the rail stays beside them. Inline and in place,
+        readme come first. Inline and in place,
         so it runs as the page is parsed and again on every swap.
       */}
       {project.interactive && (
