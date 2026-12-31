@@ -2,7 +2,9 @@
    yellow plate — the third of the three inks, after about's magenta and
    projects' cyan, and the one the nav marks contact with. Laid on flat
    rather than multiplied: process yellow multiplied by the grey ground turns
-   olive. Pulled left by the 0.026em the c carries before its bowl, so its ink
+   olive. At full strength, not the 0.75 the other names are held back to:
+   yellow on the grey ground is already the faintest of the three inks.
+   Pulled left by the 0.026em the c carries before its bowl, so its ink
    starts on the layout's edge with the type under it. */
 .contact-layout {
   container-type: inline-size;
@@ -15,11 +17,10 @@
   margin: var(--page-gutter) 0 0 calc(-1 * var(--display-lsb-c));
   color: var(--ink-yellow);
   mix-blend-mode: normal;
+  opacity: 1;
 }
 
-/* Raised over the name. The name's opacity puts it in a layer of its own,
-   which paints over plain text that comes after it, so without this the
-   line would be the thing underneath. */
+/* Raised over the name, so the line is never the thing underneath. */
 .contact-lede {
   position: relative;
   z-index: 1;
