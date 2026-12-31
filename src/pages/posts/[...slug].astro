@@ -16,6 +16,7 @@ export async function getStaticPaths() {
 
 const { project } = Astro.props as { project: ProjectEntry };
 const { repo } = project;
+const [repoOwner, repoName] = repo ? repo.nameWithOwner.split('/') : [];
 
 // Subjects only, as a card prints them: the kind is on every page and says
 // nothing on any of them.
@@ -73,7 +74,8 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
               <div class="project-fact">
                 <dt>source</dt>
                 <dd>
-                  <a href={repo.url} rel="noopener">{repo.nameWithOwner}</a>
+                  {/* May break after the owner, never inside a name. */}
+                  <a href={repo.url} rel="noopener">{repoOwner}/<wbr />{repoName}</a>
                 </dd>
               </div>
             )}
