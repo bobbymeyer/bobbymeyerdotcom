@@ -1,13 +1,7 @@
 ---
-draft: true
 tags: [project, typography, design-systems, print]
 stack: [typescript, astro]
 ---
-
-<!--
-  Draft from the README and docs. Facts are checked; the voice and the "why"
-  are guesses and want rewriting. `draft: true` keeps it off the site.
--->
 
 There is nothing to update on this site. Every project on it is a repository
 on GitHub, and the site is a list of those repositories plus a few lines of
