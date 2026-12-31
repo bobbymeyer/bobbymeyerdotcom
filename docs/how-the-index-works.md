@@ -30,6 +30,7 @@ One entry in `src/projects.ts`:
   tags: ['featured', 'interactive'],      // optional; see below
   bg_color: POST_PALETTE.vermillion,      // fills the 16:9 splash field
   splash: '/posts/pandatone/splash.svg',  // optional, laid over that field
+  run: '/pandatone/',             // optional; where it runs on this domain (see netlify.toml)
   slug: 'pandatone',              // optional; defaults to the repo name
   draft: true,                    // optional; visible in dev, not in the built site
 }
@@ -70,6 +71,13 @@ either is a type error rather than a tag that quietly does nothing.
 | --- | --- |
 | `featured` | Sorted above everything unfeatured on the index, however recently anything moved. Position is all it buys. |
 | `interactive` | The project runs on its own page, so its splash gets a registration target in the corner and the index prints a legend beside the heading saying what the mark means. |
+
+An `interactive` project needs one of these, or the build stops:
+
+| Field | Where | On the project page |
+| --- | --- | --- |
+| `sketch` | the note's frontmatter | the sketch runs under the header, above the note and the readme |
+| `run` | the entry in `src/projects.ts` | a "Run in Browser" button to that path, above the note |
 
 Archiving still beats featuring: an archived repository sorts to the bottom
 whatever it is tagged, because archiving is the last commit a project gets and

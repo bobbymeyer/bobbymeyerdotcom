@@ -54,6 +54,14 @@ export interface ProjectDef {
   /** Image laid over the splash field. */
   splash?: string;
   /**
+   * The path on this domain where the project runs, for an interactive
+   * project too big to run inside its note (see the proxies in
+   * netlify.toml). The project page opens with a "Run in Browser" button that
+   * goes there, above the text. An interactive project has this or a
+   * `sketch` in its note; the build refuses one that has neither.
+   */
+  run?: string;
+  /**
    * Sorted below the other live projects, whatever its last commit says.
    *
    * For the one project whose date cannot be compared with the rest: this
@@ -129,6 +137,7 @@ export const PROJECTS: ProjectDef[] = [
     summary: 'route based midi generation',
     bg_color: POST_PALETTE.blue,
     splash: '/posts/gridi/splash.svg',
+    run: '/gridi/',
   },
   {
     repo: 'bobbymeyer/poser',
@@ -136,6 +145,7 @@ export const PROJECTS: ProjectDef[] = [
     title: '🎼 poser',
     bg_color: POST_PALETTE.magenta,
     splash: '/posts/poser/splash.svg',
+    run: '/poser/',
   },
   {
     repo: 'bobbymeyer/succession',
@@ -143,6 +153,7 @@ export const PROJECTS: ProjectDef[] = [
     title: '👑 succession',
     bg_color: POST_PALETTE.rust,
     splash: '/posts/succession/splash.svg',
+    run: '/succession/',
   },
   {
     repo: 'bobbymeyer/privateer',
@@ -151,6 +162,7 @@ export const PROJECTS: ProjectDef[] = [
     summary: 'raid the Spanish Main, inspired by the Oregon Trail with roguelike elements',
     bg_color: POST_PALETTE.cobalt,
     splash: '/posts/privateer/splash.svg',
+    run: '/privateer/',
   },
   {
     repo: 'bobbymeyer/bobbymeyerdotcom',

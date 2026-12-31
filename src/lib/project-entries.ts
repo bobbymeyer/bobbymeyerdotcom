@@ -45,6 +45,12 @@ export interface ProjectEntry {
   demote: boolean;
   /** Runs on its own page; the index marks it with a registration target. */
   interactive: boolean;
+  /**
+   * Where it runs on this domain, when it is too big to run in its note. The
+   * project page opens with a "Run in Browser" button to it. See `run` in
+   * src/projects.ts.
+   */
+  run: string | null;
   /** When the repository was created. */
   published: Date;
   /**
@@ -201,6 +207,17 @@ async function load(
     ghJson<Commit[]>(`${path}/commits?sha=${encodeURIComponent(repo.default_branch)}&per_page=1`),
   ]);
 
+  // An interactive project is one a reader can run, and the page has to let
+  // them: in the note, as a sketch, or at a path of its own, behind the
+  // button. One that says it is interactive and does neither is a mark on the
+  // index with nothing behind it.
+  if (isInteractive(project) && !project.run && !notes.get(slug)?.data.sketch) {
+    throw new Error(
+      `[projects] ${project.repo} is tagged \`interactive\` but has no \`run\` path in ` +
+        `src/projects.ts and no \`sketch\` in src/content/posts/${slug}.md.`,
+    );
+  }
+
   const lastCommit = head?.[0]?.commit.committer?.date;
   const version = versionOf(repo, release, tags?.[0] ?? null);
 
@@ -219,6 +236,7 @@ async function load(
     featured: isFeatured(project),
     demote: project.demote ?? false,
     interactive: isInteractive(project),
+    run: project.run ?? null,
     published: new Date(repo.created_at),
     updated: new Date(lastCommit ?? repo.pushed_at),
     repo: {
@@ -271,6 +289,7 @@ function postEntry(slug: string, note: CollectionEntry<'posts'>): ProjectEntry {
     featured: false,
     demote: false,
     interactive: Boolean(sketch),
+    run: null,
     published: date,
     updated: updated ?? date,
     repo: null,

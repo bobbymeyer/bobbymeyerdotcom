@@ -100,6 +100,22 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
         {project.repo?.archived && <p class="archived-note">archived</p>}
       </header>
 
+      {/*
+        The thing that runs comes before anything written about it. A project
+        too big to run in its note gets a button to the path it runs at; a
+        sketch in the note is moved here, the whole width of the layout, by
+        the script after the note, before the page is painted — the note
+        opens with its container.
+      */}
+      {project.run && (
+        <div class="project-run">
+          <a class="btn" href={project.run} data-astro-reload>Run in Browser</a>
+        </div>
+      )}
+      {project.interactive && !project.run && (
+        <div class="project-sketch" data-project-sketch></div>
+      )}
+
       <div class="post-main">
         {Note && (
           <article class="post-article project-note">
@@ -115,24 +131,17 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
         )}
       </div>
 
-      {/*
-        A sketch in the note runs under the text, the whole width of the
-        layout: the note opens with its container, and the script after this
-        moves it here before the page is painted, so the note's prose and the
-        readme come first. Inline and in place,
-        so it runs as the page is parsed and again on every swap.
-      */}
-      {project.interactive && (
-        <Fragment>
-          <div class="project-sketch" data-project-sketch></div>
-          <script is:inline>
-            (() => {
-              const slot = document.querySelector('[data-project-sketch]');
-              const sketch = document.querySelector('.project-note > div[id]:first-child');
-              if (slot && sketch) slot.append(sketch);
-            })();
-          </script>
-        </Fragment>
+      {/* After the note, so the container it moves has been parsed. Inline
+          and in place, so it runs as the page is parsed and again on every
+          swap. */}
+      {project.interactive && !project.run && (
+        <script is:inline>
+          (() => {
+            const slot = document.querySelector('[data-project-sketch]');
+            const sketch = document.querySelector('.project-note > div[id]:first-child');
+            if (slot && sketch) slot.append(sketch);
+          })();
+        </script>
       )}
     </div>
   </main>

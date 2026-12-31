@@ -3,8 +3,8 @@ tags: [project, games, simulation]
 stack: [typescript, svelte]
 ---
 
-**[Play it in the browser](/privateer/)**: an alpha, on a desktop or a phone,
-by mouse, touch or keyboard, and with a screen reader. The run saves as you go,
+It is an alpha, and plays on a desktop or a phone, by mouse, touch or
+keyboard, and with a screen reader. The run saves as you go,
 so you can close the tab and come back to it.
 
 Plymouth, autumn 1580. Drake is home with a hold full of Spanish silver, and

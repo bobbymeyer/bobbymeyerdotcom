@@ -3,8 +3,6 @@ tags: [project, music]
 stack: [javascript, react]
 ---
 
-**[Open the composer](/poser/)**: the whole thing, on its own page.
-
 Type `1 5 6 4` and you have a progression. The numbers are scale degrees, and
 the key and the mode decide which chords they turn out to be, so dragging the
 mode from Ionian to Aeolian re-skins the same four numbers while the loop keeps
