@@ -69,22 +69,6 @@ function loadFonts(): Promise<Font[]> {
 }
 
 /**
- * Emoji, taken off.
- *
- * Titles here open with one — 🐼, 🌳 — and Satori has no glyph for it without
- * an emoji font bundled or a network fetch per character at build time.
- * Neither is worth it for a card whose right-hand third is already the
- * project's own artwork, so the words go on the card and the emoji does not.
- */
-function withoutEmoji(text: string): string {
-  return text
-    .replace(/[\p{Extended_Pictographic}\p{Emoji_Presentation}]/gu, '')
-    .replace(/[️‍]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-/**
  * The splash, flattened to a PNG of exactly the field it fills.
  *
  * Painted over the project's ink rather than beside it: a splash may be an
@@ -141,7 +125,7 @@ function dot(color: string) {
 export async function ogImage(card: OgCard): Promise<Buffer> {
   const bg = card.bg ?? POST_PALETTE.paper;
   const field = await fieldPng(card.splash, bg);
-  const title = withoutEmoji(card.title);
+  const title = card.title;
 
   const svg = await satori(
     {

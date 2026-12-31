@@ -4,7 +4,6 @@ import Base from '@/layouts/Base.astro';
 import { projectEntries, type ProjectEntry } from '@/lib/project-entries';
 import { isFacet, tagHref } from '@/lib/interests';
 import { formatPostDate } from '@/utils/format-post-date';
-import { withoutMark } from '@/utils/without-mark';
 import '@/styles/post.css';
 import '@/styles/project.css';
 
@@ -58,15 +57,14 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
             <span class="post-updated">updated {formatPostDate(project.updated)}</span>
           )}
         </p>
-        {/* The name as the other pages set theirs, without the emoji its
-            title opens with, fitted to the header's width (see
-            fit-title.ts). The summary and the facts follow it. */}
+        {/* The name as the other pages set theirs, fitted to the header's
+            width (see fit-title.ts). The summary and the facts follow it. */}
         <h1
           class="display-title project-title"
           data-fit-title
           transition:name={`title-${project.slug}`}
         >
-          {withoutMark(project.title)}{project.version && <sup>v{project.version}</sup>}
+          {project.title}{project.version && <sup>v{project.version}</sup>}
         </h1>
         <p class="display-lede project-lede" transition:name={`summary-${project.slug}`}>{project.summary}</p>
         {(repo || subjects.length > 0 || project.stack.length > 0) && (

@@ -12,9 +12,8 @@ splashes on this site are SVGs.
 Satori lays the card out from `src/lib/og.ts` and hands back SVG; sharp
 rasterises it. The splash is flattened to a PNG over the project's ink first,
 because it may itself be an SVG and nesting one inside another renders on your
-machine and not on the build. Emoji are dropped from the title — Satori has no
-glyph for one without an emoji font bundled, and the card's right-hand third is
-already the project's own artwork.
+machine and not on the build. Titles are words only: Satori has no glyph for
+an emoji without an emoji font bundled.
 
 Check one after changing the card: `npm run build`, then open
 `dist/og/site.png`.

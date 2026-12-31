@@ -91,7 +91,7 @@ const posts = defineCollection({
      * refuses a post that is missing its title or its date.
      */
 
-    /** Lowercase, like every title on the site. Emoji are fine. */
+    /** Lowercase, like every title on the site. Words only, no emoji. */
     title: z.string().optional(),
     /** The one line under the title, and on the card. */
     summary: z.string().optional(),

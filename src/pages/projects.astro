@@ -2,7 +2,6 @@
 import Base from '@/layouts/Base.astro';
 import { projectEntries } from '@/lib/project-entries';
 import { formatPostDate } from '@/utils/format-post-date';
-import { withoutMark } from '@/utils/without-mark';
 import {
   facetLabel,
   facetsOnly,
@@ -221,7 +220,7 @@ const stack = orderInterests(stackOnly(interests), 'greatest');
             {project.repo?.archived && <span class="home-item-archived">archived</span>}
           </p>
           <h3 transition:name={`title-${project.slug}`}>
-            {withoutMark(project.title)}{project.version && <sup>v{project.version}</sup>}
+            {project.title}{project.version && <sup>v{project.version}</sup>}
           </h3>
           <div class="home-item-about">
             <p class="home-item-summary" transition:name={`summary-${project.slug}`}>{project.summary}</p>
