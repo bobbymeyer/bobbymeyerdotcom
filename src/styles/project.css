@@ -136,7 +136,8 @@
 /* Facts under the summary: where the source is, what it is about and what
    it is built with. The tags and the stack link to the index, filtered.
    Stacked, a label column and a value column, the pairs' boxes dissolved so
-   every label lines up; from the split, one line, a pair after a pair. */
+   every label lines up; from the split, one row of three columns, a pair in
+   each. */
 .project-facts {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -153,13 +154,13 @@
 
 @media (min-width: 1200px) {
   .project-facts {
-    display: flex;
-    column-gap: var(--page-gutter);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .project-fact {
     display: flex;
     column-gap: var(--page-gap);
+    min-width: 0;
   }
 }
 
