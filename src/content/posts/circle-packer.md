@@ -1,5 +1,5 @@
 ---
-title: ⭕ circle packer
+title: circle packer
 summary: a poster of packed circles, after Kusama Yayoi
 date: 2026-10-31
 color: orange

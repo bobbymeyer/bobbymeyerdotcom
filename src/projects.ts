@@ -45,7 +45,7 @@ export interface ProjectDef {
   tags?: ProjectTag[];
   /** URL segment, and the name of the optional note. Defaults to the repo name. */
   slug?: string;
-  /** Defaults to the repo name. Emoji are fine; they are part of the title. */
+  /** Defaults to the repo name. Words only, no emoji. */
   title?: string;
   /** Overrides the repository description from GitHub. */
   summary?: string;
@@ -81,21 +81,21 @@ export interface ProjectDef {
 export const PROJECTS: ProjectDef[] = [
   {
     repo: 'bobbymeyer/its-swiss',
-    title: '🇨🇭 its-swiss',
+    title: 'its-swiss',
     summary: 'sensible Swiss defaults for Rails',
     bg_color: POST_PALETTE.vermillion,
     splash: '/posts/its-swiss/splash.svg',
   },
   {
     repo: 'bobbymeyer/pandatone',
-    title: '🐼 pandatone',
+    title: 'pandatone',
     summary: 'palette management for robots',
     bg_color: POST_PALETTE.vermillion,
     splash: '/posts/pandatone/splash.svg',
   },
   {
     repo: 'bobbymeyer/music-for-bus-stops',
-    title: '🚏 music for bus stops',
+    title: 'music for bus stops',
     summary: 'algorithmic ambience on the cheap',
     tags: ['featured', 'interactive'],
     bg_color: POST_PALETTE.teal,
@@ -103,7 +103,7 @@ export const PROJECTS: ProjectDef[] = [
   },
   {
     repo: 'bobbymeyer/albers-squares',
-    title: '🟧 Albers’ squares',
+    title: 'Albers’ squares',
     summary: 'a homage to Homage to the Square',
     tags: ['interactive'],
     bg_color: POST_PALETTE.violet,
@@ -111,7 +111,7 @@ export const PROJECTS: ProjectDef[] = [
   },
   {
     repo: 'bobbymeyer/treegen',
-    title: '🌳 treegen',
+    title: 'treegen',
     summary: 'get in touch with nature without touching any nature',
     tags: ['interactive'],
     bg_color: POST_PALETTE.green,
@@ -119,21 +119,21 @@ export const PROJECTS: ProjectDef[] = [
   },
   {
     repo: 'bobbymeyer/halftoner',
-    title: '🖨️ halftoner',
+    title: 'halftoner',
     summary: 'ink-first halftones from press profiles',
     bg_color: POST_PALETTE.cobalt,
     splash: '/posts/halftoner/splash.webp',
   },
   {
     repo: 'bobbymeyer/concert-series',
-    title: '🎫 concert-series',
+    title: 'concert-series',
     bg_color: POST_PALETTE.yellow,
     splash: '/posts/concert-series/splash.webp',
   },
   {
     repo: 'bobbymeyer/gridi',
     tags: ['interactive'],
-    title: '🎹 gridi',
+    title: 'gridi',
     summary: 'route based midi generation',
     bg_color: POST_PALETTE.blue,
     splash: '/posts/gridi/splash.svg',
@@ -142,7 +142,7 @@ export const PROJECTS: ProjectDef[] = [
   {
     repo: 'bobbymeyer/poser',
     tags: ['interactive'],
-    title: '🎼 poser',
+    title: 'poser',
     bg_color: POST_PALETTE.magenta,
     splash: '/posts/poser/splash.svg',
     run: '/poser/',
@@ -150,7 +150,7 @@ export const PROJECTS: ProjectDef[] = [
   {
     repo: 'bobbymeyer/succession',
     tags: ['featured', 'interactive'],
-    title: '👑 succession',
+    title: 'succession',
     bg_color: POST_PALETTE.rust,
     splash: '/posts/succession/splash.svg',
     run: '/succession/',
@@ -158,7 +158,7 @@ export const PROJECTS: ProjectDef[] = [
   {
     repo: 'bobbymeyer/privateer',
     tags: ['interactive'],
-    title: '⚓ privateer',
+    title: 'privateer',
     summary: 'raid the Spanish Main, inspired by the Oregon Trail with roguelike elements',
     bg_color: POST_PALETTE.cobalt,
     splash: '/posts/privateer/splash.svg',
@@ -167,7 +167,7 @@ export const PROJECTS: ProjectDef[] = [
   {
     repo: 'bobbymeyer/bobbymeyerdotcom',
     demote: true,
-    title: '🪞 bobbymeyer.com',
+    title: 'bobbymeyer.com',
     summary: 'a portfolio that rebuilds itself from GitHub',
     bg_color: POST_PALETTE.paper,
     splash: '/posts/bobbymeyerdotcom/splash.svg',
@@ -175,7 +175,7 @@ export const PROJECTS: ProjectDef[] = [
   {
     repo: 'bobbymeyer/funcooker',
     tags: ['featured'],
-    title: '🍳 funcooker',
+    title: 'funcooker',
     bg_color: POST_PALETTE.orange,
     splash: '/posts/funcooker/splash.webp',
   },
