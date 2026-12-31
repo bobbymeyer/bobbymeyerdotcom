@@ -58,39 +58,9 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
             <span class="post-updated">updated {formatPostDate(project.updated)}</span>
           )}
         </p>
-        <p class="display-lede project-lede" transition:name={`summary-${project.slug}`}>{project.summary}</p>
-        {(repo || subjects.length > 0 || project.stack.length > 0) && (
-          <dl class="project-facts">
-            {repo && (
-              <Fragment>
-                <dt>source</dt>
-                <dd>
-                  <a href={repo.url} rel="noopener">{repo.nameWithOwner}</a>
-                </dd>
-              </Fragment>
-            )}
-            {subjects.length > 0 && (
-              <Fragment>
-                <dt>about</dt>
-                <dd>
-                  {subjects.map((tag) => <a href={tagHref(tag)}>{tag}</a>)}
-                </dd>
-              </Fragment>
-            )}
-            {project.stack.length > 0 && (
-              <Fragment>
-                <dt>built with</dt>
-                <dd>
-                  {project.stack.map((tool) => <a href={tagHref(tool)}>{tool}</a>)}
-                </dd>
-              </Fragment>
-            )}
-          </dl>
-        )}
-        {project.repo?.archived && <p class="archived-note">archived</p>}
         {/* The name as the other pages set theirs, without the emoji its
             title opens with, fitted to the header's width (see
-            fit-title.ts). The content below is pulled up over its foot. */}
+            fit-title.ts). The summary and the facts follow it. */}
         <h1
           class="display-title project-title"
           data-fit-title
@@ -98,6 +68,36 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
         >
           {withoutMark(project.title)}{project.version && <sup>v{project.version}</sup>}
         </h1>
+        <p class="display-lede project-lede" transition:name={`summary-${project.slug}`}>{project.summary}</p>
+        {(repo || subjects.length > 0 || project.stack.length > 0) && (
+          <dl class="project-facts">
+            {repo && (
+              <div class="project-fact">
+                <dt>source</dt>
+                <dd>
+                  <a href={repo.url} rel="noopener">{repo.nameWithOwner}</a>
+                </dd>
+              </div>
+            )}
+            {subjects.length > 0 && (
+              <div class="project-fact">
+                <dt>about</dt>
+                <dd>
+                  {subjects.map((tag) => <a href={tagHref(tag)}>{tag}</a>)}
+                </dd>
+              </div>
+            )}
+            {project.stack.length > 0 && (
+              <div class="project-fact">
+                <dt>built with</dt>
+                <dd>
+                  {project.stack.map((tool) => <a href={tagHref(tool)}>{tool}</a>)}
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
+        {project.repo?.archived && <p class="archived-note">archived</p>}
       </header>
 
       <div class="post-main">

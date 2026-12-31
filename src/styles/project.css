@@ -7,10 +7,10 @@
 }
 
 /* The header names the project and runs the full width of the layout: the
-   date, the summary under it, the facts under that, then the name set as the
-   other pages set theirs, a
+   date, then the name set as the other pages set theirs, a
    `.display-title` in the cyan of the projects section, multiplied onto the
-   ground. The header is the container the name is measured against. */
+   ground, then the summary and the facts under it. The header is the
+   container the name is measured against. */
 .project-header {
   grid-column: 1 / -1;
   container-type: inline-size;
@@ -22,7 +22,7 @@
 }
 
 .project-header .project-lede {
-  margin: var(--page-gap) 0 0;
+  margin: 0;
 }
 
 /* The full width of the header: fit-title.ts measures the name and sets
@@ -33,14 +33,14 @@
    bearings are within a pixel or so of it at most sizes. Two classes, so it
    outranks `.display-title` whichever order the build links the sheets in.
 
-   What follows is pulled up under its foot: a negative margin brings the
-   page up to 0.15em above its baseline, and the name is printed over it,
-   multiplied, the clicks passing through to the page. */
+   The summary starts 1u under the foot of its descenders, which hang below
+   the box — the same clearance about gives the copy under its name. */
 .project-header .project-title {
   position: relative;
   z-index: 2;
   pointer-events: none;
-  margin: var(--page-gap) 0 calc(-0.15em - var(--display-baseline) * 1em)
+  margin: var(--page-gap) 0
+    calc((var(--display-descender) - var(--display-baseline)) * 1em + var(--page-gap))
     calc(-1 * var(--display-lsb-b));
   font-size: var(--fit-size, var(--display-size));
   white-space: normal;
@@ -84,8 +84,8 @@
     max-width: 70ch;
   }
 
-  /* Whatever opens the column sits straight under the name's foot, which the
-     header already pulls it up to, so it drops its own leading margin. */
+  /* Whatever opens the column sits under the header, which the layout's row
+     gap already separates it from, so it drops its own leading margin. */
   .project-layout .post-main > :first-child,
   .project-layout .post-main > :first-child > :first-child {
     margin-top: 0;
@@ -138,7 +138,9 @@
 }
 
 /* Facts under the summary: where the source is, what it is about and what
-   it is built with. The tags and the stack link to the index, filtered. */
+   it is built with. The tags and the stack link to the index, filtered.
+   Stacked, a label column and a value column, the pairs' boxes dissolved so
+   every label lines up; from the split, one line, a pair after a pair. */
 .project-facts {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -147,6 +149,22 @@
   margin: var(--page-gap) 0 0;
   font-size: 0.857em;
   line-height: var(--line-height);
+}
+
+.project-fact {
+  display: contents;
+}
+
+@media (min-width: 1200px) {
+  .project-facts {
+    display: flex;
+    column-gap: var(--page-gutter);
+  }
+
+  .project-fact {
+    display: flex;
+    column-gap: var(--page-gap);
+  }
 }
 
 .project-facts dt {
