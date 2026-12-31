@@ -12,6 +12,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import process from 'node:process';
 import { isAnimated, type Fit } from './animated-image.ts';
+import { posterCaption, type PosterCaption } from './poster-caption.ts';
 
 export type PosterFile = {
   /** Where it lives, from the project root. */
@@ -20,6 +21,8 @@ export type PosterFile = {
   name: string;
   /** The filename without its extension, for the web copies' addresses. */
   slug: string;
+  /** Its date and title, read off the filename, for the modal's caption. */
+  caption: PosterCaption;
   image: ImageMetadata;
   animated: boolean;
   /** A fingerprint of the file, for the web copies' addresses. */
@@ -84,6 +87,7 @@ export async function posterFiles(): Promise<PosterFile[]> {
           path,
           name: slug.replace(/[-_]+/g, ' ').trim(),
           slug,
+          caption: posterCaption(slug),
           image: files[path]!.default,
           animated: isAnimated(bytes),
           hash: createHash('sha256').update(bytes).digest('hex'),

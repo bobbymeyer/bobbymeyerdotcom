@@ -151,9 +151,40 @@
   /* As tall as there is room for, unless the window is too narrow for the
      poster's ratio at that height — a phone held upright, a landscape
      poster — when the width decides. */
-  height: min(100%, calc((100vw - var(--page-gutter) * 2) * var(--poster-h) / var(--poster-w)));
+  height: min(
+    calc(100% - var(--poster-caption-space)),
+    calc((100vw - var(--page-gutter) * 2) * var(--poster-h) / var(--poster-w))
+  );
   aspect-ratio: var(--poster-w) / var(--poster-h);
   background: var(--poster-color, transparent);
+  /* The caption hangs below the poster, as wide as it is; the poster gives
+     up a line and a gap of its height to leave it room. */
+  --poster-caption-space: calc(var(--line-height) * 1em + var(--page-gap));
+  position: relative;
+}
+
+/* Under the poster: its date on the left, its title on the right, each set
+   left-aligned in its own box. */
+.poster-modal-caption {
+  position: absolute;
+  top: calc(100% + var(--page-gap));
+  right: 0;
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--page-gap);
+  margin: 0;
+  line-height: var(--line-height);
+  white-space: nowrap;
+}
+
+.poster-modal-caption[hidden] {
+  display: none;
+}
+
+.poster-modal-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* A poster's image fills its box: the box already has the image's own ratio,

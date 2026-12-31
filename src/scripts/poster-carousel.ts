@@ -52,7 +52,10 @@ export function initPosterCarousel(): void {
   const dialog = carousel?.querySelector<HTMLDialogElement>('[data-poster-modal]');
   const frame = dialog?.querySelector<HTMLElement>('[data-poster-frame]');
   const image = dialog?.querySelector<HTMLImageElement>('[data-poster-image]');
-  if (!carousel || !dialog || !frame || !image) return;
+  const caption = dialog?.querySelector<HTMLElement>('[data-poster-caption]');
+  const date = caption?.querySelector<HTMLTimeElement>('[data-poster-date]');
+  const title = caption?.querySelector<HTMLElement>('[data-poster-title]');
+  if (!carousel || !dialog || !frame || !image || !caption || !date || !title) return;
 
   // The client router can run this against a page it has already wired up.
   if (carousel.dataset.wired) return;
@@ -77,6 +80,14 @@ export function initPosterCarousel(): void {
         image.removeAttribute('src');
         image.alt = '';
       }
+
+      // A placeholder has no file, so no caption.
+      const { posterDate, posterDateLabel, posterTitle } = button.dataset;
+      caption.hidden = !posterTitle;
+      date.dateTime = posterDate ?? '';
+      date.textContent = posterDateLabel ?? '';
+      title.textContent = posterTitle ?? '';
+
       carousel.dataset.open = 'true';
       dialog.showModal();
     });

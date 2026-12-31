@@ -3,6 +3,7 @@ import type { ImageMetadata } from 'astro';
 import { Image, getImage } from 'astro:assets';
 import { POST_PALETTE } from '@/palette';
 import { FULL_WIDTH, THUMB_HEIGHT, animatedSrc, posterFiles } from '@/lib/posters';
+import type { PosterCaption } from '@/lib/poster-caption';
 import '@/styles/carousel.css';
 
 /**
@@ -39,6 +40,8 @@ type Poster = {
   /** The same, moving, for while it is pointed at. */
   hover?: string;
   full?: string;
+  /** Printed under it in the modal: its date on the left, its title on the right. */
+  caption?: PosterCaption;
 };
 
 const images: Poster[] = await Promise.all(
@@ -51,7 +54,14 @@ const images: Poster[] = await Promise.all(
           full: animatedSrc(poster, 'full'),
         }
       : { full: (await getImage({ src: image, width: Math.min(FULL_WIDTH, image.width) })).src };
-    return { name: poster.name, width: image.width, height: image.height, image, ...sizes };
+    return {
+      name: poster.name,
+      width: image.width,
+      height: image.height,
+      image,
+      caption: poster.caption,
+      ...sizes,
+    };
   }),
 );
 
@@ -112,6 +122,9 @@ const thumbWidth = (poster: Poster) =>
               data-poster-open
               data-poster-src={poster.full}
               data-poster-name={poster.name}
+              data-poster-date={poster.caption?.date}
+              data-poster-date-label={poster.caption?.dateLabel}
+              data-poster-title={poster.caption?.title}
               tabindex={copy === 1 ? -1 : undefined}
             >
               <span class="visually-hidden">open</span>
@@ -153,6 +166,10 @@ const thumbWidth = (poster: Poster) =>
     <button type="button" class="poster-modal-close" data-poster-close>close</button>
     <div class="poster-modal-poster" data-poster-frame>
       <img class="poster-modal-image" alt="" data-poster-image hidden />
+      <p class="poster-modal-caption" data-poster-caption hidden>
+        <time class="poster-modal-date" data-poster-date></time>
+        <span class="poster-modal-title" data-poster-title></span>
+      </p>
     </div>
   </dialog>
 </section>
