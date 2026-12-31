@@ -136,8 +136,8 @@
 /* Facts under the summary: where the source is, what it is about and what
    it is built with. The tags and the stack link to the index, filtered.
    Stacked, a label column and a value column, the pairs' boxes dissolved so
-   every label lines up; from the split, one row of three columns, a pair in
-   each. */
+   every label lines up; from tablet width, one row of three columns, a pair
+   in each. */
 .project-facts {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -152,13 +152,14 @@
   display: contents;
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 640px) {
   .project-facts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .project-fact {
     display: flex;
+    align-items: baseline;
     column-gap: var(--page-gap);
     min-width: 0;
   }
@@ -173,6 +174,10 @@
 .project-facts dd {
   display: flex;
   flex-wrap: wrap;
+  /* Each link keeps its own height, so its hairline stays under its text
+     when a taller fact beside it sets the row. */
+  align-items: baseline;
+  align-content: flex-start;
   column-gap: calc(var(--page-gap) / 2);
   grid-column: 2;
   margin: 0;
