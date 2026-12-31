@@ -4,8 +4,6 @@ tags: [project, generative, music]
 stack: [javascript]
 ---
 
-**[Open the sequencer](/gridi/)** — the whole thing, on its own page.
-
 Place a node on the grid. Drag from its right edge onto another to patch them,
 and a pulse crosses the line between them in whatever a cell is worth. That is
 the whole idea: the sequence is where things are, not a list of when they

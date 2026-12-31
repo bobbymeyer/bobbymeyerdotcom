@@ -69,9 +69,12 @@
     padding-top: var(--page-gutter);
   }
 
+  /* post.css pins the article to the first row beside its aside. Here it
+     follows whatever comes before it — the header, then the sketch or the
+     button when there is one — in source order. */
   .project-layout .post-main {
     grid-column: 1 / -1;
-    grid-row: 2;
+    grid-row: auto;
   }
 
   /* Four fields is room for a sketch and too much for a sentence: a line of
@@ -99,25 +102,18 @@
 }
 
 /*
- * A sketch, moved out of the note into a row of its own under the text (see
- * the project page): the whole width of the layout, after the note and the
- * readme. A note that links to its sketch rather
- * than running it leaves the row empty.
+ * What runs, before what is written about it: a sketch moved out of the note
+ * into a row of its own under the header (see the project page), the whole
+ * width of the layout, or a "Run in Browser" button to the path a project too
+ * big for its note runs at.
  */
-.project-sketch {
+.project-sketch,
+.project-run {
   grid-column: 1 / -1;
-  order: 2;
-  margin-top: var(--page-gutter);
 }
 
 .project-sketch:empty {
   display: none;
-}
-
-@media (min-width: 1200px) {
-  .project-layout .project-sketch {
-    grid-row: 3;
-  }
 }
 
 /* Section labels — "readme" over the readme. A rule sits under the label,
