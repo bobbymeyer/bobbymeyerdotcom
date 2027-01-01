@@ -60,14 +60,10 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
         </p>
         {/* The name as the other pages set theirs, fitted to the header's
             width (see fit-title.ts). The summary and the facts follow it. */}
-        <h1
-          class="display-title project-title"
-          data-fit-title
-          transition:name={`title-${project.slug}`}
-        >
+        <h1 class="display-title project-title" data-fit-title>
           {project.title}{project.version && <sup>v{project.version}</sup>}
         </h1>
-        <p class="display-lede project-lede" transition:name={`summary-${project.slug}`}>{project.summary}</p>
+        <p class="display-lede project-lede">{project.summary}</p>
         {(repo || subjects.length > 0 || project.stack.length > 0) && (
           <dl class="project-facts">
             {repo && (

@@ -219,11 +219,11 @@ const stack = orderInterests(stackOnly(interests), 'greatest');
             </span>
             {project.repo?.archived && <span class="home-item-archived">archived</span>}
           </p>
-          <h3 transition:name={`title-${project.slug}`}>
+          <h3>
             {project.title}{project.version && <sup>v{project.version}</sup>}
           </h3>
           <div class="home-item-about">
-            <p class="home-item-summary" transition:name={`summary-${project.slug}`}>{project.summary}</p>
+            <p class="home-item-summary">{project.summary}</p>
           </div>
           {/*
             Tags are set here, not linked. The whole row is already one
