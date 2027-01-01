@@ -115,12 +115,31 @@ function renderState(
   }
 }
 
+/**
+ * A count that has changed rolls to its new number, up from below when it
+ * has gone up and down from above when it has come down, so a reader sees
+ * which way each option moved with a pick as well as where it landed. Its
+ * resting opacity is left to the stylesheet: the keyframe gives only where
+ * the roll starts.
+ */
+function roll(count: HTMLElement, from: number, to: number): void {
+  if (from === to) return;
+  const direction = to > from ? 1 : -1;
+  count.animate(
+    [{ opacity: 0, translate: `0 ${0.5 * direction}em`, offset: 0 }],
+    { duration: 220, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)' },
+  );
+}
+
 function apply(
   cards: HTMLElement[],
   boxes: HTMLInputElement[],
   state: HTMLElement | null,
   empty: HTMLElement | null,
   tags: string[],
+  // Only for a pick the reader has just made. Arriving narrowed, the counts
+  // are set once, with nothing to roll from.
+  animate = false,
 ): void {
   const wanted = new Set(tags);
   let shownCount = 0;
@@ -158,7 +177,11 @@ function apply(
 
     const count = option?.querySelector<HTMLElement>('[data-filter-count]');
     const said = option?.querySelector<HTMLElement>('[data-filter-count-said]');
-    if (count) count.textContent = String(would);
+    if (count) {
+      const was = Number(count.textContent);
+      count.textContent = String(would);
+      if (animate) roll(count, was, would);
+    }
     if (said) said.textContent = would === 1 ? '1 to show' : `${would} to show`;
   }
 
@@ -295,8 +318,12 @@ export function initProjectFilter(): void {
   }
 
   const refresh = () => {
+    // The rows are ruled in once, as the page arrives. A row the filter
+    // brings back would otherwise have its rule drawn again, and only that
+    // row, because `display: none` restarts an animation when it lifts.
+    cards[0]?.parentElement?.setAttribute('data-ruled', '');
     const tags = selectedTags(boxes);
-    apply(cards, boxes, state, empty, tags);
+    apply(cards, boxes, state, empty, tags, !reduceMotion);
     writeUrl(tags);
   };
 

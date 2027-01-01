@@ -184,10 +184,11 @@ const stack = orderInterests(stackOnly(interests), 'greatest');
     </p>
 
     <div class="home-index" data-project-grid>
-      {projects.map((project) => (
+      {projects.map((project, index) => (
         <a
           class="home-item"
           href={project.href}
+          style={`--row: ${index}`}
           data-archived={project.repo?.archived ? '' : undefined}
           data-tags={filterTags(project).join(' ')}
         >
