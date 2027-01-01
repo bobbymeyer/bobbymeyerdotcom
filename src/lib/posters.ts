@@ -17,7 +17,7 @@ import { posterCaption, type PosterCaption } from './poster-caption.ts';
 export type PosterFile = {
   /** Where it lives, from the project root. */
   path: string;
-  /** The filename as words, for the button's label: `bus-stops_02.png` → `bus stops 02`. */
+  /** Its title, for the image's alt text: `2026-01-02-bus-stops_02.png` → `bus stops 02`. */
   name: string;
   /** The filename without its extension, for the web copies' addresses. */
   slug: string;
@@ -83,11 +83,12 @@ export async function posterFiles(): Promise<PosterFile[]> {
       .map(async (path) => {
         const slug = path.split('/').pop()!.replace(/\.[^.]+$/, '');
         const bytes = await readFile(join(process.cwd(), path));
+        const caption = posterCaption(slug);
         return {
           path,
-          name: slug.replace(/[-_]+/g, ' ').trim(),
+          name: caption.title,
           slug,
-          caption: posterCaption(slug),
+          caption,
           image: files[path]!.default,
           animated: isAnimated(bytes),
           hash: createHash('sha256').update(bytes).digest('hex'),

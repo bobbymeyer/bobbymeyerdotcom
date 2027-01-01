@@ -1,42 +1,22 @@
 # todo
 
-In order, and the first is the one that matters: the about page now introduces
-you and the index says what you work on, but nothing on this site is written
-by you yet.
+The about page introduces you, the index says what you work on, and the
+colophon says how the site works. What is still missing is the one thing
+only you can write.
 
-## 1. Write the featured notes
+## Write the featured notes
 
-`featured` in `src/projects.ts` buys a project the top of the index. What it is supposed to buy the reader is the part
-only you can write, and right now every note in `src/content/posts/` is a
-container for a sketch, or for a line of tags, and nothing else — not one
-sentence across all nine.
+`featured` in `src/projects.ts` buys a project the top of the index. What it
+is supposed to buy the reader is the part only you can write, and the
+featured notes are still a sketch or a line of tags and little else.
 
 Per featured project, a few hundred words: why you built it, the constraint
 or the joke at the heart of it, what turned out to be hard, what you would do
 differently. The note sets above the README, and the three fields it has to
 be interesting in are what the project page is laid out around.
 
-Currently featured: `treegen`, `music for bus stops`. That was a guess —
-change it.
-
-## 2. A colophon
-
-The cleverest thing on this site is the site: no CMS, no content to keep in
-step, a portfolio that reads its own projects out of GitHub every three hours
-and fails the build rather than shipping a page with nothing on it. The
-README explains it well and no visitor ever sees the README.
-
-`bobbymeyer.com` is now a project on the index like any other, which is the
-hook. A note on it — `src/content/posts/bobbymeyerdotcom.md` — is the
-colophon, and it lands in the one place where somebody is already looking at
-the thing it describes.
-
-## 3. A 404 worth landing on
-
-`src/pages/404.astro` says "Nothing here." on a site whose whole argument is
-generative toys. Grow a tree, print a halftone of the path that missed, run
-an Albers square. The sketches are already instance-mode factories loaded on
-demand — `src/scripts/albers.ts` is the shortest of them to borrow from.
+Currently featured: `music for bus stops`, `succession`, `funcooker`. Change
+the list if it is not the right three.
 
 ## Smaller
 
