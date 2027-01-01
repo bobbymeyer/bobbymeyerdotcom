@@ -135,6 +135,22 @@ h1, h2, h3, h4, h5, h6 {
   /* Held back from full strength, so the name is printed under the page
      rather than shouted over it. */
   opacity: 0.75;
+  /* Printed into register: each page's name arrives a hair off, as a plate
+     laid down slightly out, and settles onto its mark. In em, so the miss is
+     the same share of the letters at any size — about two pixels at the
+     index's. Once, on arrival; a name that kept moving would be a name no
+     one could read. */
+  animation: display-register 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) 0.08s both;
+}
+
+@keyframes display-register {
+  from {
+    translate: 0.012em -0.009em;
+  }
+
+  to {
+    translate: 0 0;
+  }
 }
 
 /* The line a page's name carries: a size up from the body, on a measure of
@@ -719,7 +735,27 @@ sup {
   }
 }
 
+/* The accent dot travels from the page it was on to the page it is on,
+   across the nav, rather than fading out in one slot and in at the next: the
+   group carries it, slower and eased at both ends than the browser's quarter
+   second, and its ink turns from the one page's to the other's on the way.
+   Unlayered, so it outranks the fade Astro writes for it in a layer. */
+::view-transition-group(site-accent) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+::view-transition-old(site-accent),
+::view-transition-new(site-accent) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .display-title {
+    animation: none;
+  }
+
   ::view-transition-group(site-accent),
   ::view-transition-old(site-accent),
   ::view-transition-new(site-accent) {
