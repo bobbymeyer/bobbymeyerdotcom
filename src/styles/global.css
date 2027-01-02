@@ -461,7 +461,7 @@ sup {
      hands straight back to the slow one with nothing to reconcile. */
   animation:
     mark-spin 120s linear infinite,
-    mark-turn 2.6s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    mark-turn 1.6s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 @keyframes mark-spin {
@@ -526,24 +526,24 @@ sup {
   background: var(--ink-cyan);
   transform: translate(0, -5.8%);
   animation:
-    mark-bloom-c 2.6s cubic-bezier(0.22, 0.61, 0.36, 1) both,
-    mark-drift-c 7s 2.6s ease-in-out infinite;
+    mark-bloom-c 1.6s cubic-bezier(0.22, 0.61, 0.36, 1) both,
+    mark-drift-c 7s 1.6s ease-in-out infinite;
 }
 
 .mark-dot--m {
   background: var(--ink-magenta);
   transform: translate(5%, 2.9%);
   animation:
-    mark-bloom-m 2.6s cubic-bezier(0.22, 0.61, 0.36, 1) 60ms both,
-    mark-drift-m 8.5s 2.66s ease-in-out infinite;
+    mark-bloom-m 1.6s cubic-bezier(0.22, 0.61, 0.36, 1) 60ms both,
+    mark-drift-m 8.5s 1.66s ease-in-out infinite;
 }
 
 .mark-dot--y {
   background: var(--ink-yellow);
   transform: translate(-5%, 2.9%);
   animation:
-    mark-bloom-y 2.6s cubic-bezier(0.22, 0.61, 0.36, 1) 120ms both,
-    mark-drift-y 9.5s 2.72s ease-in-out infinite;
+    mark-bloom-y 1.6s cubic-bezier(0.22, 0.61, 0.36, 1) 120ms both,
+    mark-drift-y 9.5s 1.72s ease-in-out infinite;
 }
 
 /* Out to the full Venn, hold, then back to where the drift begins. */
