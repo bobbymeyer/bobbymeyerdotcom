@@ -153,6 +153,27 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
+/* And scrolled a little slower than the page, as if printed on a sheet
+   under it: over the first screen's worth of scroll it is carried down 15%
+   of a screen, so it leaves at most of the page's speed. On `transform`, so
+   it composes with the settle on `translate`. A browser that cannot tie an
+   animation to the scroll keeps the name with the page. */
+@supports (animation-timeline: scroll()) {
+  .display-title {
+    animation:
+      display-register 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) 0.08s both,
+      display-drift linear both;
+    animation-timeline: auto, scroll(root);
+    animation-range: normal, 0 100vh;
+  }
+}
+
+@keyframes display-drift {
+  to {
+    transform: translateY(15vh);
+  }
+}
+
 /* The line a page's name carries: a size up from the body, on a measure of
    its own. Where it is printed over the name, each page lines it up — its
    first letter's stem on the name's, its last baseline on the name's foot. */
