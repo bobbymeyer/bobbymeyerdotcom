@@ -157,6 +157,12 @@
   );
   aspect-ratio: var(--poster-w) / var(--poster-h);
   background: var(--poster-color, transparent);
+  /* The thumbnail, laid in by the script while the full-size file loads,
+     stretched to the frame as the image over it will be. */
+  background-size: 100% 100%;
+  /* It travels out of the strip from its top-left corner, where the script
+     measures from. */
+  transform-origin: 0 0;
   /* The caption hangs below the poster, as wide as it is; the poster gives
      up a line and a gap of its height to leave it room. */
   --poster-caption-space: calc(var(--line-height) * 1em + var(--page-gap));
