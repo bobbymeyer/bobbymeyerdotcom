@@ -85,6 +85,12 @@
   font-weight: 600;
 }
 
+/* Sent, the button's word rolls up out of it and "Sent" rolls in from
+   below; the button keeps the words inside it while they move. */
+.contact-form .btn {
+  overflow: hidden;
+}
+
 .contact-form label {
   display: flex;
   flex-direction: column;
