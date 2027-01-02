@@ -302,6 +302,11 @@
     text-underline-offset: 0.25em;
   }
 
+  /* Opening the modal focuses this, and Safari rings it as if a key had. */
+  .poster-modal-close:focus-visible {
+    outline: none;
+  }
+
   .poster-modal-poster {
     align-self: center;
     height: min(
