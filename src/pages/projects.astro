@@ -221,7 +221,7 @@ const stack = orderInterests(stackOnly(interests), 'greatest');
             {project.repo?.archived && <span class="home-item-archived">archived</span>}
           </p>
           <h3>
-            {project.title}{project.version && <sup>v{project.version}</sup>}
+            <span class="home-item-name">{project.title}</span>{project.version && <sup>v{project.version}</sup>}
           </h3>
           <div class="home-item-about">
             <p class="home-item-summary">{project.summary}</p>
@@ -242,5 +242,11 @@ const stack = orderInterests(stackOnly(interests), 'greatest');
     </div>
   </main>
 </Base>
+
+<script>
+  import { initArchivedStrike } from '@/scripts/archived-strike';
+  document.addEventListener('astro:page-load', initArchivedStrike);
+  initArchivedStrike();
+</script>
 
 

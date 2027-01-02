@@ -839,10 +839,14 @@
   gap: 0.4em;
   padding: 0 0.5em;
   border: 1px solid rgba(0, 0, 0, 0.35);
+  /* The black a picked chip is filled with, inked in from the left when it
+     is ticked and lifted off to the right when it is not, as the index's
+     rows take their shade — see `.home-item-tag` for the cards' chips. */
+  background: linear-gradient(#000, #000) no-repeat right / 0 100%;
   font-size: 0.857em;
   line-height: 1.6;
   cursor: pointer;
-  transition: border-color 0.25s ease, background-color 0.25s ease, color 0.25s ease;
+  transition: border-color 0.25s ease, background-size 0.25s ease, color 0.25s ease;
 }
 
 @media (hover: hover) {
@@ -853,7 +857,8 @@
 
 .home-filter-option:has(input:checked) {
   border-color: #000;
-  background: #000;
+  background-position: left;
+  background-size: 100% 100%;
   color: #fff;
 }
 
@@ -1004,9 +1009,38 @@
   line-height: 1.35;
 }
 
+.home-item-tag {
+  /* Inked in from the left as the filter picks it, as the panel's chip is. */
+  background: linear-gradient(#000, #000) no-repeat right / 0 100%;
+  transition: background-size 0.25s ease, color 0.25s ease;
+}
+
 .home-item-tag[data-active] {
-  background: #000;
+  background-position: left;
+  background-size: 100% 100%;
   color: #fff;
+}
+
+/*
+ * The strike through an archived project's name, drawn across it from the
+ * left the first time the row comes into view, where a line set through the
+ * type would be there before anyone looked. A line laid under the name
+ * rather than a decoration, so it can be drawn; on the name and not the
+ * heading, so it runs the width of the word and stops short of the version.
+ * Through the letters where a line-through sits, and as heavy.
+ *
+ * `archived-strike.ts` lifts the line off an archived name that is out of
+ * view, at once, and lets it draw when the name comes in. Without the script
+ * the line is simply there.
+ */
+.home-item[data-archived] .home-item-name {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 100% 0.06em;
+  transition: background-size 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.home-item[data-archived] .home-item-name[data-unstruck] {
+  background-size: 0 0.06em;
+  transition: none;
 }
 
 
@@ -1054,7 +1088,12 @@
   .home-filter-toggle,
   .home-filter-clear,
   .home-filter-option,
-  .home-filter-state-tag {
+  .home-filter-state-tag,
+  .home-item-tag {
+    transition: none;
+  }
+
+  .home-item[data-archived] .home-item-name {
     transition: none;
   }
 }

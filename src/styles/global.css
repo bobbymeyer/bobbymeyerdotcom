@@ -239,7 +239,7 @@ sup {
   opacity: 1;
 }
 
-.home-item[data-archived] h3,
+/* The index draws its own strike across an archived name, in home.css. */
 .post[data-archived] .project-header h1 {
   text-decoration: line-through;
   text-decoration-thickness: 0.06em;
@@ -249,7 +249,6 @@ sup {
    like a mistake. A decoration does not propagate into an atomic inline box,
    and there is no way to switch one off further down the tree, so making the
    superscript one is what keeps the strike on the name alone. */
-.home-item[data-archived] h3 sup,
 .post[data-archived] .project-header h1 sup {
   display: inline-block;
 }
