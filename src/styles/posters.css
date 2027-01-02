@@ -72,6 +72,10 @@
 
 .poster-modal[open] {
   display: grid;
+  /* The column is held to the window. Left to size itself, Safari makes it as
+     wide as the poster would be at full height, before the width has limited
+     it, and the poster is centred in that, off to the right. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   row-gap: var(--page-gap);
   justify-items: start;
