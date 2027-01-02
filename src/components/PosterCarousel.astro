@@ -28,6 +28,10 @@ import '@/styles/carousel.css';
  *
  * The set is printed twice, the second copy hidden from assistive tech, so
  * the strip can slide exactly one set's width and start over without a seam.
+ *
+ * On a touch screen it does not drift: it is swiped by hand, each poster is
+ * there once, and the animated one at its centre moves — see `carousel.css`
+ * and `poster-strip.ts`.
  */
 
 /** As many as the strip shows; the gallery has the rest. */
@@ -72,9 +76,10 @@ const posters = Array.from({ length: repeats }, () => source).flat();
   <div class="poster-carousel-track">
     {[0, 1].map((copy) => (
       <ul class="poster-carousel-set" aria-hidden={copy === 1 ? 'true' : undefined}>
-        {posters.map((poster) => (
+        {posters.map((poster, index) => (
           <li
-            class="poster-carousel-item"
+            class:list={['poster-carousel-item', { 'is-repeat': index >= source.length }]}
+            data-poster-repeat={copy === 1 || index >= source.length ? '' : undefined}
             style={`--poster-w: ${poster.width}; --poster-h: ${poster.height}${poster.color ? `; --poster-color: ${poster.color}` : ''}`}
           >
             {/*
@@ -98,6 +103,11 @@ const posters = Array.from({ length: repeats }, () => source).flat();
 
 <script>
   import { initPosterModal } from '@/scripts/poster-modal';
-  document.addEventListener('astro:page-load', initPosterModal);
+  import { initPosterStrip } from '@/scripts/poster-strip';
+  document.addEventListener('astro:page-load', () => {
+    initPosterModal();
+    initPosterStrip();
+  });
   initPosterModal();
+  initPosterStrip();
 </script>
