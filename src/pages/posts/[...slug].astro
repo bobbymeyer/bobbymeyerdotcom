@@ -150,6 +150,12 @@ const sketchCss = sketch ? `/posts/${project.slug}/${sketch}.css` : null;
 </script>
 
 <script>
+  import { initImageFade } from '@/scripts/image-fade';
+  document.addEventListener('astro:page-load', initImageFade);
+  initImageFade();
+</script>
+
+<script>
   import { initPostLayout } from '@/scripts/post-layout';
   document.addEventListener('astro:page-load', initPostLayout);
   initPostLayout();

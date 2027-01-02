@@ -241,6 +241,22 @@
 .post-article img {
   display: block;
   height: auto;
+  transition: opacity 0.4s ease;
+}
+
+/* Still on its way: held back until it has all arrived, then faded up,
+   rather than painted in a band at a time. Set and lifted by
+   `image-fade.ts`; an image already in the cache never takes it. Held back
+   at once, so only the arrival is faded. */
+.post-article img[data-loading] {
+  opacity: 0;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .post-article img {
+    transition: none;
+  }
 }
 
 .post-article .marginalia-inline {
