@@ -160,6 +160,15 @@ h1, h2, h3, h4, h5, h6 {
   max-width: 34em;
   font-size: var(--font-size-h4);
   line-height: 1.3;
+  /* Set after the name, as it is read: it comes up as the name settles into
+     register, not before the name has arrived. */
+  animation: display-lede 0.5s ease 0.35s both;
+}
+
+@keyframes display-lede {
+  from {
+    opacity: 0;
+  }
 }
 
 h1 { font-size: var(--font-size-h1); }
@@ -751,7 +760,8 @@ sup {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .display-title {
+  .display-title,
+  .display-lede {
     animation: none;
   }
 
