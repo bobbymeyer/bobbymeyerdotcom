@@ -1,0 +1,27 @@
+---
+/**
+ * One dialog for every poster on a page: opening one paints its ratio in, and
+ * its image or its placeholder colour. A native dialog brings the backdrop,
+ * Esc, focus held inside and returned to the button after, which is
+ * everything a modal owes and nothing to write. Placed inside the
+ * `[data-posters]` element whose buttons it opens.
+ */
+---
+
+<dialog class="poster-modal" aria-label="poster" data-poster-modal>
+  <button type="button" class="poster-modal-close" data-poster-close>close</button>
+  <div class="poster-modal-poster" data-poster-frame>
+    {/* The thumbnail, blurred, while the full-size file comes in over it. */}
+    <div class="poster-modal-placeholder" aria-hidden="true">
+      <img alt="" data-poster-placeholder hidden />
+    </div>
+    <img class="poster-modal-image" alt="" data-poster-image hidden />
+    {/* How much of it has arrived. Only shown for a file that takes a
+        moment, and without a length if the server gives none. */}
+    <div class="poster-modal-progress" aria-hidden="true" data-poster-progress hidden></div>
+    <p class="poster-modal-caption" data-poster-caption hidden>
+      <time class="poster-modal-date" data-poster-date></time>
+      <span class="poster-modal-title" data-poster-title></span>
+    </p>
+  </div>
+</dialog>

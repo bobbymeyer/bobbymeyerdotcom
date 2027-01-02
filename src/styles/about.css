@@ -311,3 +311,16 @@
     transition: none;
   }
 }
+
+/* Under the poster strip, on the layout's edge: the way on to the gallery,
+   which has every poster where the strip has the newest dozen. */
+.about-posters {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .about-posters {
+    grid-row: 5;
+  }
+}

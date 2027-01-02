@@ -55,6 +55,7 @@
   --display-lsb-b: 0em;
   --display-lsb-p: 0.011em;
   --display-lsb-c: 0.031em;
+  --display-lsb-g: 0em;
   /* How far a descender hangs below the foot of a title's line box. In cqi,
      so it resolves against whichever container the title is measured in. */
   --display-drop: calc((var(--display-descender) - var(--display-baseline)) * var(--display-size));

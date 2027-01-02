@@ -60,7 +60,9 @@
   }
 }
 
-.post article a {
+/* A link the article's way, and one outside it set the same — a `.post-link`
+   paragraph, such as the one under about's poster strip. */
+.post :is(article, .post-link) a {
   color: inherit;
   text-decoration: none;
   border-bottom: 4px solid transparent;
@@ -69,17 +71,17 @@
 }
 
 @media (hover: hover) {
-  .post article a:hover {
+  .post :is(article, .post-link) a:hover {
     border-bottom-color: currentColor;
     background: none;
   }
 }
 
-.post article a:focus {
+.post :is(article, .post-link) a:focus {
   outline: none;
 }
 
-.post article a:focus-visible {
+.post :is(article, .post-link) a:focus-visible {
   border-bottom-color: currentColor;
   background: none;
   /* Focus lands, it does not arrive — see the note in global.css. */
@@ -87,7 +89,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .post article a {
+  .post :is(article, .post-link) a {
     transition: none;
   }
 }

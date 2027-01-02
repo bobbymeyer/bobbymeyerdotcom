@@ -1,0 +1,116 @@
+.gallery {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-content: start;
+  /* Two gutters under the last poster, as under the index's last row. */
+  padding-block: 0 calc(var(--page-gutter) * 2);
+  background: transparent;
+}
+
+/* The page's name, a `.display-title` at the size the others take, the intro
+   the container it is measured against. In about's magenta, multiplied onto
+   the grey as about's own name is: the gallery is reached from about's strip
+   and the nav counts it as about's. Its g's bowl starts on the edge of its
+   box, with no side bearing to pull left by, but it takes the token like the
+   others so a change of face finds it. */
+.gallery-intro {
+  grid-column: 1 / -1;
+  container-type: inline-size;
+  padding-top: var(--page-gap);
+  line-height: var(--line-height);
+}
+
+@media (min-width: 1200px) {
+  .gallery-intro {
+    padding-top: var(--page-gutter);
+  }
+}
+
+.gallery-intro .gallery-name {
+  margin: 0 0 var(--page-gap) calc(-1 * var(--display-lsb-g));
+  color: var(--ink-magenta);
+}
+
+.gallery-lede {
+  margin-top: var(--page-gap);
+}
+
+/*
+ * From 640 the line is printed over "gallery" as projects' is over its name,
+ * and for the same reason lined up the same way: "gallery" hangs a g and a y
+ * below its row as "projects" hangs a p and a j, so the line's last baseline
+ * goes on the foot of the descenders, and its E's stem on the g's edge —
+ * Archivo 400's E carries the same 0.086em before its stem as the I. See
+ * home.css for the arithmetic.
+ */
+@media (min-width: 640px) {
+  .gallery-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    padding-bottom: var(--display-drop);
+  }
+
+  .gallery-intro .gallery-name,
+  .gallery-intro .gallery-lede {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .gallery-intro .gallery-name {
+    margin-bottom: 0;
+  }
+
+  .gallery-intro .gallery-lede {
+    margin: 0 0 calc(-0.316em - var(--display-drop));
+    text-indent: -0.086em;
+  }
+}
+
+/* Two columns on a phone, three from 640 and four from 1200, the layout's own
+   four fields. Without the script a plain grid, each poster at the top of its
+   row; with it, masonry — see `gallery.ts`, which places every poster and
+   sets the rows to a pixel each. */
+.gallery-grid {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--page-gap);
+  align-items: start;
+  margin: var(--page-gutter) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .gallery-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .gallery-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.gallery-grid[data-masonry] {
+  grid-auto-rows: 1px;
+  row-gap: 0;
+}
+
+.gallery-item {
+  min-width: 0;
+  aspect-ratio: var(--poster-w) / var(--poster-h);
+}
+
+.gallery-item[hidden] {
+  display: none;
+}
+
+/* A poster whose image has not arrived yet holds its place in a step down
+   from the ground, the index's row shade, rather than as a hole. */
+.gallery-item .poster-open {
+  background: #bfbcb7;
+}

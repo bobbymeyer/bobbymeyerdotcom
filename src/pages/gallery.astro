@@ -1,0 +1,63 @@
+---
+import Base from '@/layouts/Base.astro';
+import PosterButton from '@/components/PosterButton.astro';
+import PosterModal from '@/components/PosterModal.astro';
+import { posterViews } from '@/lib/poster-views';
+import { NAME } from '@/site';
+import '@/styles/posters.css';
+import '@/styles/gallery.css';
+
+/**
+ * Every poster, newest first: the strip on about shows the latest dozen, and
+ * links here, under it, for the rest. Laid out as masonry, each poster at its own
+ * ratio in the shortest column, greyscale and still until it is pointed at,
+ * and opened in the same modal the strip opens.
+ */
+const posters = (await posterViews()).reverse();
+
+const description = `Posters by ${NAME}, newest first.`;
+---
+
+<Base title="gallery" description={description}>
+  <main class="gallery" data-posters>
+    {/* The page's name across the layout, the way the others set theirs, in
+        about's magenta, since it is about's strip that leads here. */}
+    <header class="gallery-intro">
+      <h1 class="display-title gallery-name">gallery</h1>
+      <p class="display-lede gallery-lede">Every poster, newest first.</p>
+    </header>
+
+    {/*
+      Every poster is printed here, and the script holds back all but the
+      first dozen, letting more in as the reader nears the foot of the
+      page. So with no script every one of them is listed, in a plain grid
+      rather than masonry, and their images still load only as they come
+      into view.
+    */}
+    <ul class="gallery-grid" data-gallery>
+      {posters.map((poster) => (
+        <li
+          class="gallery-item"
+          style={`--poster-w: ${poster.width}; --poster-h: ${poster.height}`}
+          data-gallery-item
+        >
+          <PosterButton poster={poster} size="tile" />
+        </li>
+      ))}
+    </ul>
+    <div class="gallery-more" data-gallery-more aria-hidden="true"></div>
+
+    <PosterModal />
+  </main>
+</Base>
+
+<script>
+  import { initPosterModal } from '@/scripts/poster-modal';
+  import { initGallery } from '@/scripts/gallery';
+  document.addEventListener('astro:page-load', () => {
+    initGallery();
+    initPosterModal();
+  });
+  initGallery();
+  initPosterModal();
+</script>

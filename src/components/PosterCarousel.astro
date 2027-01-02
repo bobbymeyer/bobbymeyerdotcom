@@ -1,19 +1,20 @@
 ---
-import type { ImageMetadata } from 'astro';
-import { Image, getImage } from 'astro:assets';
 import { POST_PALETTE } from '@/palette';
-import { FULL_WIDTH, THUMB_HEIGHT, animatedSrc, posterFiles } from '@/lib/posters';
-import type { PosterCaption } from '@/lib/poster-caption';
+import { posterViews, type PosterView } from '@/lib/poster-views';
+import PosterButton from '@/components/PosterButton.astro';
+import PosterModal from '@/components/PosterModal.astro';
+import '@/styles/posters.css';
 import '@/styles/carousel.css';
 
 /**
  * A strip of posters drifting left across the whole width of the window.
  *
- * The posters are whatever images are in `src/assets/carousel-images`, in
- * filename order — drop a file in and it is on the strip at the next build.
- * Each keeps the proportions of its design: the strip holds them all to one
- * height and lets the width follow, and the modal fits the same ratio to the
- * window. The ratio comes from the file itself.
+ * The posters are the newest dozen images in `src/assets/carousel-images`, in
+ * filename order — drop a file in and it is on the strip at the next build,
+ * and the oldest one on it moves along to the gallery alone. Each keeps the
+ * proportions of its design: the strip holds them all to one height and lets
+ * the width follow, and the modal fits the same ratio to the window. The
+ * ratio comes from the file itself.
  *
  * Every poster is sized for the web however large the file dropped in: a
  * still one by Astro, an animated one by `/posters/`, which keeps its frames
@@ -29,41 +30,10 @@ import '@/styles/carousel.css';
  * the strip can slide exactly one set's width and start over without a seam.
  */
 
-type Poster = {
-  name: string;
-  width: number;
-  height: number;
-  color?: string;
-  image?: ImageMetadata;
-  /** An animated poster's strip copy, its first frame, drawn by `/posters/` rather than by Astro. */
-  thumb?: string;
-  /** The same, moving, for while it is pointed at. */
-  hover?: string;
-  full?: string;
-  /** Printed under it in the modal: its date on the left, its title on the right. */
-  caption?: PosterCaption;
-};
+/** As many as the strip shows; the gallery has the rest. */
+const NEWEST = 12;
 
-const images: Poster[] = await Promise.all(
-  (await posterFiles()).map(async (poster) => {
-    const { image } = poster;
-    const sizes = poster.animated
-      ? {
-          thumb: animatedSrc(poster, 'thumb'),
-          hover: animatedSrc(poster, 'hover'),
-          full: animatedSrc(poster, 'full'),
-        }
-      : { full: (await getImage({ src: image, width: Math.min(FULL_WIDTH, image.width) })).src };
-    return {
-      name: poster.name,
-      width: image.width,
-      height: image.height,
-      image,
-      caption: poster.caption,
-      ...sizes,
-    };
-  }),
-);
+const images = (await posterViews()).slice(-NEWEST);
 
 const FORMATS = [
   [2, 3],
@@ -74,7 +44,7 @@ const FORMATS = [
   [4, 3],
 ];
 
-const placeholders: Poster[] = Object.entries(POST_PALETTE)
+const placeholders: PosterView[] = Object.entries(POST_PALETTE)
   .filter(([name]) => name !== 'paper')
   .map(([name, color], index) => {
     const [width, height] = FORMATS[index % FORMATS.length]!;
@@ -92,17 +62,13 @@ const source = images.length > 0 ? images : placeholders;
 const POSTER_HEIGHT = 200;
 const GAP = 14;
 const SET_WIDTH = 2600;
-const runOf = (list: Poster[]) =>
+const runOf = (list: PosterView[]) =>
   list.reduce((sum, poster) => sum + (poster.width / poster.height) * POSTER_HEIGHT + GAP, 0);
 const repeats = Math.max(1, Math.ceil(SET_WIDTH / runOf(source)));
 const posters = Array.from({ length: repeats }, () => source).flat();
-
-/** The strip's width for a poster, at `THUMB_HEIGHT` and never past the file's own. */
-const thumbWidth = (poster: Poster) =>
-  Math.min(poster.width, Math.round((poster.width / poster.height) * THUMB_HEIGHT));
 ---
 
-<section class="poster-carousel" aria-label="posters" data-poster-carousel>
+<section class="poster-carousel" aria-label="posters" data-poster-carousel data-posters>
   <div class="poster-carousel-track">
     {[0, 1].map((copy) => (
       <ul class="poster-carousel-set" aria-hidden={copy === 1 ? 'true' : undefined}>
@@ -116,66 +82,22 @@ const thumbWidth = (poster: Poster) =>
               are out of the tab order, since that copy is hidden from
               assistive tech and is only there for the loop.
             */}
-            <button
-              type="button"
-              class="poster-carousel-open"
-              data-poster-open
-              data-poster-src={poster.full}
-              data-poster-name={poster.name}
-              data-poster-date={poster.caption?.date}
-              data-poster-date-label={poster.caption?.dateLabel}
-              data-poster-title={poster.caption?.title}
+            <PosterButton
+              poster={poster}
+              size="strip"
               tabindex={copy === 1 ? -1 : undefined}
-            >
-              <span class="visually-hidden">open</span>
-              {/*
-                An animated poster's moving copy, laid over its still and
-                given its source only when it is pointed at — see
-                `poster-carousel.ts`.
-              */}
-              {poster.hover && (
-                <img class="poster-carousel-moving" alt="" data-poster-moving={poster.hover} />
-              )}
-              {poster.thumb ? (
-                <img
-                  src={poster.thumb}
-                  alt={poster.name}
-                  width={thumbWidth(poster)}
-                  height={Math.round((thumbWidth(poster) / poster.width) * poster.height)}
-                  loading="lazy"
-                  decoding="async"
-                />
-              ) : poster.image && (
-                <Image src={poster.image} alt={poster.name} width={thumbWidth(poster)} loading="lazy" />
-              )}
-              <span class="visually-hidden">full size</span>
-            </button>
+            />
           </li>
         ))}
       </ul>
     ))}
   </div>
 
-  {/*
-    One dialog for every poster: opening one paints its ratio in, and its
-    image or its placeholder colour. A native dialog brings the backdrop, Esc,
-    focus held inside and returned to the button after, which is everything a
-    modal owes and nothing to write.
-  */}
-  <dialog class="poster-modal" aria-label="poster" data-poster-modal>
-    <button type="button" class="poster-modal-close" data-poster-close>close</button>
-    <div class="poster-modal-poster" data-poster-frame>
-      <img class="poster-modal-image" alt="" data-poster-image hidden />
-      <p class="poster-modal-caption" data-poster-caption hidden>
-        <time class="poster-modal-date" data-poster-date></time>
-        <span class="poster-modal-title" data-poster-title></span>
-      </p>
-    </div>
-  </dialog>
+  <PosterModal />
 </section>
 
 <script>
-  import { initPosterCarousel } from '@/scripts/poster-carousel';
-  document.addEventListener('astro:page-load', initPosterCarousel);
-  initPosterCarousel();
+  import { initPosterModal } from '@/scripts/poster-modal';
+  document.addEventListener('astro:page-load', initPosterModal);
+  initPosterModal();
 </script>

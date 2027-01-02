@@ -1,0 +1,266 @@
+/* A poster, and the modal that opens it: shared by about's strip and the
+   gallery. Each lays its posters out in its own stylesheet. */
+
+/* The poster is the button: the whole box is the target. On about's strip
+   and in the gallery alike. */
+.poster-open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--poster-color, transparent);
+  cursor: zoom-in;
+  /* Greyscale at rest; the one poster under the pointer, or focused, comes
+     up in its colour. */
+  filter: grayscale(1);
+  transition: filter 0.25s ease;
+}
+
+@media (hover: hover) {
+  .poster-open:hover {
+    filter: none;
+  }
+}
+
+.poster-open:focus-visible {
+  filter: none;
+}
+
+.poster-open:focus {
+  outline: none;
+}
+
+/* An animated poster's moving copy, over its still, shown once it has a frame
+   to show: until then the still underneath is its first frame anyway. */
+.poster-open {
+  position: relative;
+}
+
+.poster-open .poster-open-moving {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.poster-open .poster-open-moving[data-playing] {
+  opacity: 1;
+}
+
+.poster-open:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 2px;
+}
+
+/* The modal. The dialog fills the window and is transparent, so a click
+   anywhere off the poster lands on the dialog itself and closes it; the
+   poster takes the height there is, at its own ratio, and never runs wider
+   than the window. */
+.poster-modal {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: var(--page-gutter);
+  border: 0;
+  background: transparent;
+  color: #fff;
+}
+
+.poster-modal[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  row-gap: var(--page-gap);
+  justify-items: start;
+}
+
+.poster-modal::backdrop {
+  background: rgb(0 0 0 / 0.85);
+}
+
+.poster-modal-close {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.poster-modal-close:focus {
+  outline: none;
+}
+
+.poster-modal-close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.poster-modal-poster {
+  justify-self: center;
+  /* As tall as there is room for, unless the window is too narrow for the
+     poster's ratio at that height — a phone held upright, a landscape
+     poster — when the width decides. */
+  height: min(
+    calc(100% - var(--poster-caption-space)),
+    calc((100vw - var(--page-gutter) * 2) * var(--poster-h) / var(--poster-w))
+  );
+  aspect-ratio: var(--poster-w) / var(--poster-h);
+  background: var(--poster-color, transparent);
+  /* It travels out of the strip from its top-left corner, where the script
+     measures from. */
+  transform-origin: 0 0;
+  /* The caption hangs below the poster, as wide as it is; the poster gives
+     up a line and a gap of its height to leave it room. */
+  --poster-caption-space: calc(var(--line-height) * 1em + var(--page-gap));
+  position: relative;
+}
+
+/* Under the poster: its date on the left, its title on the right, each set
+   left-aligned in its own box. */
+.poster-modal-caption {
+  position: absolute;
+  top: calc(100% + var(--page-gap));
+  right: 0;
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--page-gap);
+  margin: 0;
+  line-height: var(--line-height);
+  white-space: nowrap;
+}
+
+.poster-modal-caption[hidden] {
+  display: none;
+}
+
+.poster-modal-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A poster's image fills its box: the box already has the image's own ratio,
+   so nothing is cropped. */
+.poster-open img,
+.poster-modal-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.poster-modal-image[hidden] {
+  display: none;
+}
+
+/* The full-size image sits over its placeholder, and is shown only once all
+   of it has arrived and been decoded, faded up rather than painted in bands.
+   `poster-modal.ts` marks the frame `data-loaded` then. */
+.poster-modal-image {
+  position: relative;
+  opacity: 0;
+}
+
+.poster-modal-poster[data-loaded] .poster-modal-image {
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+
+/* The thumbnail, blurred, filling the frame while the image comes in. Drawn
+   a little larger than its box and clipped to it, so the blur's soft edge
+   falls outside and the poster keeps a crisp one. Let go of once the image
+   is up, in case the poster has anything see-through in it. */
+.poster-modal-placeholder {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.poster-modal-placeholder img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: blur(16px);
+  scale: 1.1;
+}
+
+.poster-modal-placeholder img[hidden] {
+  display: none;
+}
+
+.poster-modal-poster[data-loaded] .poster-modal-placeholder {
+  visibility: hidden;
+  transition: visibility 0s 0.3s;
+}
+
+/* How much has arrived: a black rule filling from the left across a pale
+   one, on the poster's middle line and a gap in from its sides, over the
+   blurred thumbnail. */
+.poster-modal-progress {
+  --progress: 0;
+  position: absolute;
+  top: 50%;
+  right: var(--page-gutter);
+  left: var(--page-gutter);
+  height: 4px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.6);
+}
+
+.poster-modal-progress[hidden] {
+  display: none;
+}
+
+.poster-modal-progress::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #000;
+  transform-origin: left;
+  scale: var(--progress) 1;
+  transition: scale 0.15s linear;
+}
+
+/* With no length to measure against, a short length of rule runs across
+   it instead, over and over. */
+.poster-modal-progress[data-unmeasured]::before {
+  right: auto;
+  width: 30%;
+  scale: 1 1;
+  transition: none;
+  animation: poster-modal-unmeasured 1.1s ease-in-out infinite;
+}
+
+@keyframes poster-modal-unmeasured {
+  from {
+    translate: -100% 0;
+  }
+
+  to {
+    translate: calc(100% / 0.3) 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster-open,
+  .poster-modal-poster[data-loaded] .poster-modal-image,
+  .poster-modal-progress::before {
+    transition: none;
+  }
+
+  .poster-modal-progress[data-unmeasured]::before {
+    animation: none;
+    width: 100%;
+    opacity: 0.4;
+  }
+
+  .poster-open .poster-open-moving {
+    display: none;
+  }
+}

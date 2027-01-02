@@ -45,10 +45,12 @@ const path = normalizePath(Astro.url.pathname);
 // is what aria-current has for "you are in here somewhere".
 //
 // About is the root: the site opens on who this is, and the index of work is
-// one step in at /projects.
+// one step in at /projects. The gallery is reached from about's poster strip,
+// so it is about's section too.
 const isIndex = path === '/projects';
 const isProjects = isIndex || path.startsWith('/posts/') || path.startsWith('/tags/');
-const isAbout = path === '/';
+const isAboutPage = path === '/';
+const isAbout = isAboutPage || path === '/gallery';
 const isContact = path === '/contact' || path.startsWith('/contact/');
 ---
 
@@ -122,7 +124,7 @@ const isContact = path === '/contact' || path.startsWith('/contact/');
       <nav class="site-header-nav" aria-label="Site">
         <a
           href="/"
-          aria-current={isAbout ? 'page' : undefined}
+          aria-current={isAboutPage ? 'page' : isAbout ? 'true' : undefined}
         >
           <span class="site-accent-slot" aria-hidden="true">
             {isAbout && (

@@ -1,12 +1,13 @@
 /**
- * Opening a poster from the strip full size.
+ * Opening a poster full size, from about's strip or from the gallery.
  *
  * Every poster carries its proportions as custom properties (`--poster-w`,
  * `--poster-h`) and either its full-size image (`data-poster-src`) or, for a
  * placeholder, a colour (`--poster-color`); the one dialog takes them over, so
- * there is a single modal on the page however many posters the strip holds.
- * While the dialog is open the strip stops drifting — the poster you clicked
- * should still be where you left it when you come back.
+ * there is a single modal on the page however many posters it holds. While
+ * the dialog is open the `[data-posters]` element is marked `data-open`, and
+ * the strip stops drifting on it — the poster you clicked should still be
+ * where you left it when you come back.
  */
 
 /** For anyone who has asked for less motion, a poster stays still under the pointer too. */
@@ -47,7 +48,7 @@ function playOnHover(button: HTMLButtonElement, moving: HTMLImageElement): void 
   button.addEventListener('blur', stop);
 }
 
-/** The curve the poster travels on, quick out of the strip and easing in. */
+/** The curve the poster travels on, quick out of its place and easing in. */
 const EASE = 'cubic-bezier(0.22, 0.61, 0.36, 1)';
 const TRAVEL = 380;
 
@@ -78,25 +79,101 @@ function fadeBackdrop(dialog: HTMLDialogElement, from: number, to: number): Anim
   }
 }
 
-export function initPosterCarousel(): void {
-  const carousel = document.querySelector<HTMLElement>('[data-poster-carousel]');
-  const dialog = carousel?.querySelector<HTMLDialogElement>('[data-poster-modal]');
+/**
+ * Fetches a poster's full-size file, filling `bar` as the bytes come in, and
+ * hands back an address for the whole of it. The modal's copies run to a few
+ * megabytes for an animated poster, and drawn straight into an `<img>` one
+ * arrives in bands, or stands empty; read here first, it is shown only once
+ * all of it is in hand. A response that does not say how long it is leaves the
+ * bar running without a length. If the fetch fails the plain address comes
+ * back, and the `<img>` tries for itself.
+ */
+async function fetchPoster(src: string, bar: HTMLElement, signal: AbortSignal): Promise<string> {
+  try {
+    const response = await fetch(src, { signal });
+    if (!response.ok || !response.body) return src;
+    const total = Number(response.headers.get('Content-Length')) || 0;
+    if (!total) bar.dataset.unmeasured = '';
+
+    const reader = response.body.getReader();
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    let received = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.length;
+      if (total) bar.style.setProperty('--progress', String(Math.min(1, received / total)));
+    }
+    return URL.createObjectURL(new Blob(chunks, { type: response.headers.get('Content-Type') ?? '' }));
+  } catch (error) {
+    if (signal.aborted) throw error;
+    return src;
+  }
+}
+
+/** A file that arrives this quickly never shows the bar, rather than flashing it. */
+const PROGRESS_DELAY = 150;
+
+export function initPosterModal(): void {
+  const posters = document.querySelector<HTMLElement>('[data-posters]');
+  const dialog = posters?.querySelector<HTMLDialogElement>('[data-poster-modal]');
   const frame = dialog?.querySelector<HTMLElement>('[data-poster-frame]');
   const image = dialog?.querySelector<HTMLImageElement>('[data-poster-image]');
   const caption = dialog?.querySelector<HTMLElement>('[data-poster-caption]');
   const date = caption?.querySelector<HTMLTimeElement>('[data-poster-date]');
   const title = caption?.querySelector<HTMLElement>('[data-poster-title]');
-  if (!carousel || !dialog || !frame || !image || !caption || !date || !title) return;
+  const placeholder = dialog?.querySelector<HTMLImageElement>('[data-poster-placeholder]');
+  const progress = dialog?.querySelector<HTMLElement>('[data-poster-progress]');
+  if (!posters || !dialog || !frame || !image || !caption || !date || !title || !placeholder || !progress) return;
 
   // The client router can run this against a page it has already wired up.
-  if (carousel.dataset.wired) return;
-  carousel.dataset.wired = 'true';
+  if (posters.dataset.wired) return;
+  posters.dataset.wired = 'true';
 
   // The poster that was opened, to travel back into when it closes.
   let opener: HTMLButtonElement | null = null;
   let closing = false;
 
-  // A poster grows out of its place in the strip to full size, and shrinks
+  // The poster being fetched, to abandon if the modal closes or another
+  // opens first, and the address of the last one fetched, to let go of.
+  let loading: AbortController | null = null;
+  let fetched = '';
+  const letGo = () => {
+    loading?.abort();
+    loading = null;
+    if (fetched) URL.revokeObjectURL(fetched);
+    fetched = '';
+  };
+
+  const load = async (src: string) => {
+    letGo();
+    const controller = new AbortController();
+    loading = controller;
+    delete frame.dataset.loaded;
+    delete progress.dataset.unmeasured;
+    progress.style.setProperty('--progress', '0');
+    progress.hidden = true;
+    const showBar = setTimeout(() => (progress.hidden = false), PROGRESS_DELAY);
+    controller.signal.addEventListener('abort', () => clearTimeout(showBar));
+
+    let address: string;
+    try {
+      address = await fetchPoster(src, progress, controller.signal);
+    } catch {
+      return;
+    }
+    if (address !== src) fetched = address;
+    image.src = address;
+    // Decoded before it is shown, so it is painted whole, at once.
+    await image.decode().catch(() => {});
+    if (controller.signal.aborted) return;
+    clearTimeout(showBar);
+    progress.hidden = true;
+    frame.dataset.loaded = '';
+  };
+
+  // A poster grows out of its place on the page to full size, and shrinks
   // back into it when it closes, so a reader sees where it came from and
   // where it went. The strip is held still while the dialog is open, so the
   // thumbnail is still there to go back to.
@@ -124,7 +201,7 @@ export function initPosterCarousel(): void {
     });
   };
 
-  for (const button of carousel.querySelectorAll<HTMLButtonElement>('[data-poster-open]')) {
+  for (const button of posters.querySelectorAll<HTMLButtonElement>('[data-poster-open]')) {
     const moving = button.querySelector<HTMLImageElement>('[data-poster-moving]');
     if (moving) playOnHover(button, moving);
 
@@ -136,13 +213,8 @@ export function initPosterCarousel(): void {
 
       const src = button.dataset.posterSrc;
       image.hidden = !src;
-      if (src) {
-        image.src = src;
-        image.alt = button.dataset.posterName ?? '';
-      } else {
-        image.removeAttribute('src');
-        image.alt = '';
-      }
+      image.removeAttribute('src');
+      image.alt = src ? (button.dataset.posterName ?? '') : '';
 
       // A placeholder has no file, so no caption.
       const { posterDate, posterDateLabel, posterTitle } = button.dataset;
@@ -151,14 +223,22 @@ export function initPosterCarousel(): void {
       date.textContent = posterDateLabel ?? '';
       title.textContent = posterTitle ?? '';
 
-      // The thumbnail stands in under the full-size image until it loads, so
-      // the poster travelling out of the strip is never an empty box.
+      // The thumbnail stands in, blurred, under the full-size image until it
+      // has all arrived, so the poster travelling out of the page is never an
+      // empty box, and never a small picture stretched large and pretending
+      // to be the real one.
       const thumb = thumbOf(button);
-      frame.style.backgroundImage =
-        thumb instanceof HTMLImageElement && thumb.currentSrc ? `url("${thumb.currentSrc}")` : '';
+      placeholder.hidden = !(thumb instanceof HTMLImageElement && thumb.currentSrc);
+      if (thumb instanceof HTMLImageElement && thumb.currentSrc) placeholder.src = thumb.currentSrc;
+      if (src) {
+        load(src);
+      } else {
+        letGo();
+        progress.hidden = true;
+      }
 
       opener = button;
-      carousel.dataset.open = 'true';
+      posters.dataset.open = 'true';
       dialog.showModal();
 
       if (reducedMotion.matches) return;
@@ -192,6 +272,8 @@ export function initPosterCarousel(): void {
   });
 
   dialog.addEventListener('close', () => {
-    delete carousel.dataset.open;
+    delete posters.dataset.open;
+    letGo();
+    progress.hidden = true;
   });
 }

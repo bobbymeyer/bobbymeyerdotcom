@@ -1,0 +1,67 @@
+---
+import { Image } from 'astro:assets';
+import { THUMB_HEIGHT, TILE_WIDTH } from '@/lib/posters';
+import type { PosterView } from '@/lib/poster-views';
+
+/**
+ * One poster, as a button that opens it in the modal: greyscale and still
+ * until it is pointed at or focused, when it comes up in its colour and, if
+ * it is animated, moves. The strip and the gallery both draw theirs with
+ * this, at their own size, and `poster-modal.ts` opens either.
+ */
+interface Props {
+  poster: PosterView;
+  /** The strip's copy, held to its height, or the gallery's, held to its column. */
+  size: 'strip' | 'tile';
+  class?: string;
+  tabindex?: number;
+}
+
+const { poster, size, class: className, tabindex } = Astro.props;
+
+/** The strip's width for a poster, at `THUMB_HEIGHT`; the gallery's, `TILE_WIDTH`. Never past the file's own. */
+const width =
+  size === 'strip'
+    ? Math.min(poster.width, Math.round((poster.width / poster.height) * THUMB_HEIGHT))
+    : Math.min(poster.width, TILE_WIDTH);
+const height = Math.round((width / poster.width) * poster.height);
+const still = size === 'strip' ? poster.thumb : poster.tile;
+const moving = size === 'strip' ? poster.hover : poster.tileHover;
+---
+
+<button
+  type="button"
+  class:list={['poster-open', className]}
+  data-poster-open
+  data-poster-src={poster.full}
+  data-poster-name={poster.name}
+  data-poster-date={poster.caption?.date}
+  data-poster-date-label={poster.caption?.dateLabel}
+  data-poster-title={poster.caption?.title}
+  tabindex={tabindex}
+>
+  <span class="visually-hidden">open</span>
+  {/*
+    An animated poster's moving copy, laid over its still and given its
+    source only when it is pointed at — see `poster-modal.ts`.
+  */}
+  {moving && <img class="poster-open-moving" alt="" data-poster-moving={moving} />}
+  {still ? (
+    <img src={still} alt={poster.name} width={width} height={height} loading="lazy" decoding="async" />
+  ) : poster.image && (
+    size === 'strip' ? (
+      <Image src={poster.image} alt={poster.name} width={width} loading="lazy" />
+    ) : (
+      /* Half and whole: a column is about 200 to 400px wide, twice that for a sharp screen. */
+      <Image
+        src={poster.image}
+        alt={poster.name}
+        width={width}
+        widths={[Math.round(width / 2), width]}
+        sizes="(min-width: 1200px) 20rem, (min-width: 640px) 33vw, 50vw"
+        loading="lazy"
+      />
+    )
+  )}
+  <span class="visually-hidden">full size</span>
+</button>

@@ -1,10 +1,10 @@
 /**
- * The posters on about's strip: whatever images are in
+ * The posters on about's strip and in the gallery: whatever images are in
  * `src/assets/carousel-images`, in filename order.
  *
- * Shared by the strip, which shows them, and by `/posters/`, which draws the
- * web copies of the animated ones — so the two cannot disagree about which
- * posters move.
+ * Shared by the strip and the gallery, which show them, and by `/posters/`,
+ * which draws the web copies of the animated ones — so none of them can
+ * disagree about which posters move.
  */
 import type { ImageMetadata } from 'astro';
 import { createHash } from 'node:crypto';
@@ -36,15 +36,24 @@ export const FULL_WIDTH = 2000;
 export const THUMB_HEIGHT = 400;
 
 /**
+ * The gallery's: twice the widest its columns run, about 400px just short of
+ * 1200, where it goes from three columns to four.
+ */
+export const TILE_WIDTH = 800;
+
+/**
  * The web copies an animated poster gets, by the suffix on their address.
  * On the strip it is held still, since the strip is already drifting and a
  * row of posters each changing on its own beat as well is too much going on;
- * it moves in the modal, and on the strip only while it is pointed at.
+ * it moves in the modal, and on the strip only while it is pointed at. The
+ * gallery's pair is the same, at the gallery's size.
  */
 export const ANIMATED_SIZES = {
   full: { fit: { width: FULL_WIDTH }, moving: true },
   thumb: { fit: { height: THUMB_HEIGHT }, moving: false },
   hover: { fit: { height: THUMB_HEIGHT }, moving: true },
+  tile: { fit: { width: TILE_WIDTH }, moving: false },
+  'tile-hover': { fit: { width: TILE_WIDTH }, moving: true },
 } satisfies Record<string, { fit: Fit; moving: boolean }>;
 
 export type AnimatedSize = keyof typeof ANIMATED_SIZES;
