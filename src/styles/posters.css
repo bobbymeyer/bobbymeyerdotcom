@@ -264,3 +264,46 @@
     display: none;
   }
 }
+
+/* The modal on a touch screen: black from edge to edge, the poster as wide as
+   the page's own measure and in the middle of the height left to it. */
+@media (hover: none) and (pointer: coarse) {
+  /* The page stays put under an open poster. */
+  html:has(.poster-modal[open]) {
+    overflow: hidden;
+  }
+
+  /* One finger is the script's, to swipe with, and two are the browser's, to
+     zoom; once zoomed in, the browser has both, to pan with. */
+  .poster-modal {
+    padding: 0 var(--page-inline) var(--page-gap);
+    overflow: hidden;
+    touch-action: pinch-zoom;
+  }
+
+  .poster-modal[data-zoomed] {
+    touch-action: auto;
+  }
+
+  .poster-modal::backdrop {
+    background: #000;
+  }
+
+  .poster-modal-close {
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .poster-modal-poster {
+    align-self: center;
+    height: min(
+      calc(100% - var(--poster-caption-space)),
+      calc((100vw - var(--page-inline) * 2) * var(--poster-h) / var(--poster-w))
+    );
+    margin-bottom: var(--poster-caption-space);
+  }
+}

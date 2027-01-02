@@ -8,10 +8,30 @@
  * the dialog is open the `[data-posters]` element is marked `data-open`, and
  * the strip stops drifting on it — the poster you clicked should still be
  * where you left it when you come back.
+ *
+ * On a touch screen an open poster is swiped: sideways to the ones either side
+ * of it, down to close.
  */
+import { swipeOf } from '@/lib/poster-swipe';
 
 /** For anyone who has asked for less motion, a poster stays still under the pointer too. */
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+/** A phone or a tablet: the same query as the touch rules in `posters.css` and `carousel.css`. */
+export const touch = matchMedia('(hover: none) and (pointer: coarse)');
+
+/** Narrow enough, held upright, for the gallery's copy of a poster to fill at two pixels to one. */
+const phone = matchMedia('(hover: none) and (pointer: coarse) and (max-width: 480px)');
+
+export function playMoving(moving: HTMLImageElement): void {
+  if (reducedMotion.matches || moving.hasAttribute('src')) return;
+  moving.src = moving.dataset.posterMoving!;
+}
+
+export function stopMoving(moving: HTMLImageElement): void {
+  moving.removeAttribute('src');
+  delete moving.dataset.playing;
+}
 
 /**
  * An animated poster moves while it is pointed at or focused — the same two
@@ -24,15 +44,13 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
  * the still underneath has been showing.
  */
 function playOnHover(button: HTMLButtonElement, moving: HTMLImageElement): void {
-  const play = () => {
-    if (reducedMotion.matches || moving.hasAttribute('src')) return;
-    moving.src = moving.dataset.posterMoving!;
-  };
+  const play = () => playMoving(moving);
   const stop = () => {
+    // On a touch screen it is the strip's position that decides, not this.
+    if (touch.matches) return;
     // Left by the pointer but still focused, or the other way round: it keeps moving.
     if (button.matches(':hover, :focus-visible')) return;
-    moving.removeAttribute('src');
-    delete moving.dataset.playing;
+    stopMoving(moving);
   };
 
   moving.addEventListener('load', () => {
@@ -43,7 +61,7 @@ function playOnHover(button: HTMLButtonElement, moving: HTMLImageElement): void 
   });
   button.addEventListener('pointerleave', stop);
   button.addEventListener('focus', () => {
-    if (button.matches(':focus-visible')) play();
+    if (!touch.matches && button.matches(':focus-visible')) play();
   });
   button.addEventListener('blur', stop);
 }
@@ -179,9 +197,22 @@ export function initPosterModal(): void {
   // thumbnail is still there to go back to.
   const thumbOf = (button: HTMLButtonElement) => button.querySelector('img:not([data-poster-moving])') ?? button;
 
+  /** The frame back in its own place, whatever was moving it. */
+  const settle = () => {
+    for (const animation of frame.getAnimations()) animation.cancel();
+    frame.style.transform = '';
+  };
+
   const close = () => {
     if (closing || !dialog.open) return;
-    if (reducedMotion.matches || !opener) {
+    // Swiped to, the poster may be well off to the side of the strip, or down
+    // the gallery: bring its place into view for it to go back to.
+    if (touch.matches) opener?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    // Pulled down, it sets off from where the finger left it.
+    const from = frame.style.transform || 'none';
+    settle();
+    // No place to go back to if the gallery has not let the poster in yet.
+    if (reducedMotion.matches || !opener?.getClientRects().length) {
       dialog.close();
       return;
     }
@@ -189,7 +220,7 @@ export function initPosterModal(): void {
     closing = true;
     caption.hidden = true;
     const travel = frame.animate(
-      { transform: ['none', over(frame.getBoundingClientRect(), thumbOf(opener).getBoundingClientRect())] },
+      { transform: [from, over(frame.getBoundingClientRect(), thumbOf(opener).getBoundingClientRect())] },
       { duration: TRAVEL, easing: EASE, fill: 'forwards' },
     );
     const backdrop = fadeBackdrop(dialog, 1, 0);
@@ -201,49 +232,61 @@ export function initPosterModal(): void {
     });
   };
 
+  /** Puts a button's poster in the frame, and its caption under it. */
+  const show = (button: HTMLButtonElement) => {
+    const poster = getComputedStyle(button);
+    for (const name of ['--poster-color', '--poster-w', '--poster-h']) {
+      frame.style.setProperty(name, poster.getPropertyValue(name));
+    }
+
+    // An animated poster's gallery copy is sharp enough for a phone, at half the weight.
+    const src = (phone.matches && button.dataset.posterPhone) || button.dataset.posterSrc;
+    image.hidden = !src;
+    image.removeAttribute('src');
+    image.alt = src ? (button.dataset.posterName ?? '') : '';
+
+    // A placeholder has no file, so no caption.
+    const { posterDate, posterDateLabel, posterTitle } = button.dataset;
+    caption.hidden = !posterTitle;
+    date.dateTime = posterDate ?? '';
+    date.textContent = posterDateLabel ?? '';
+    title.textContent = posterTitle ?? '';
+
+    // The thumbnail stands in, blurred, under the full-size image until it
+    // has all arrived, so the poster travelling out of the page is never an
+    // empty box, and never a small picture stretched large and pretending
+    // to be the real one.
+    const thumb = thumbOf(button);
+    // One swiped to may not have been on screen yet, and so not have picked a
+    // file: its plain address does.
+    const still = thumb instanceof HTMLImageElement ? thumb.currentSrc || thumb.src : '';
+    placeholder.hidden = !still;
+    if (still) placeholder.src = still;
+    if (src) {
+      load(src);
+    } else {
+      letGo();
+      progress.hidden = true;
+    }
+
+    opener = button;
+  };
+
   for (const button of posters.querySelectorAll<HTMLButtonElement>('[data-poster-open]')) {
     const moving = button.querySelector<HTMLImageElement>('[data-poster-moving]');
     if (moving) playOnHover(button, moving);
 
     button.addEventListener('click', () => {
-      const poster = getComputedStyle(button);
-      for (const name of ['--poster-color', '--poster-w', '--poster-h']) {
-        frame.style.setProperty(name, poster.getPropertyValue(name));
-      }
-
-      const src = button.dataset.posterSrc;
-      image.hidden = !src;
-      image.removeAttribute('src');
-      image.alt = src ? (button.dataset.posterName ?? '') : '';
-
-      // A placeholder has no file, so no caption.
-      const { posterDate, posterDateLabel, posterTitle } = button.dataset;
-      caption.hidden = !posterTitle;
-      date.dateTime = posterDate ?? '';
-      date.textContent = posterDateLabel ?? '';
-      title.textContent = posterTitle ?? '';
-
-      // The thumbnail stands in, blurred, under the full-size image until it
-      // has all arrived, so the poster travelling out of the page is never an
-      // empty box, and never a small picture stretched large and pretending
-      // to be the real one.
-      const thumb = thumbOf(button);
-      placeholder.hidden = !(thumb instanceof HTMLImageElement && thumb.currentSrc);
-      if (thumb instanceof HTMLImageElement && thumb.currentSrc) placeholder.src = thumb.currentSrc;
-      if (src) {
-        load(src);
-      } else {
-        letGo();
-        progress.hidden = true;
-      }
-
-      opener = button;
+      show(button);
       posters.dataset.open = 'true';
       dialog.showModal();
+      pull = null;
+      noteZoom();
+      window.visualViewport?.addEventListener('resize', noteZoom);
 
       if (reducedMotion.matches) return;
       frame.animate(
-        { transform: [over(frame.getBoundingClientRect(), thumb.getBoundingClientRect()), 'none'] },
+        { transform: [over(frame.getBoundingClientRect(), thumbOf(button).getBoundingClientRect()), 'none'] },
         { duration: TRAVEL, easing: EASE },
       );
       fadeBackdrop(dialog, 0, 1)?.finished.then((animation) => animation.cancel());
@@ -256,12 +299,101 @@ export function initPosterModal(): void {
     });
   }
 
+  // Every poster once, in the page's order: the strip's repeats are left out.
+  const order = [...posters.querySelectorAll<HTMLButtonElement>('[data-poster-open]')].filter(
+    (button) => !button.closest('[data-poster-repeat]'),
+  );
+  const beside = (step: number) => (opener ? order[order.indexOf(opener) + step] : undefined);
+
+  /** Off one side with the poster that is open, and in from the other with the next. */
+  const turnTo = async (button: HTMLButtonElement, step: number) => {
+    const from = frame.style.transform || 'none';
+    settle();
+    if (reducedMotion.matches) return show(button);
+    const away = (side: number) => `translateX(${side * window.innerWidth}px)`;
+    try {
+      await frame.animate(
+        { transform: [from, away(-step)] },
+        { duration: 140, easing: 'ease-in', fill: 'forwards' },
+      ).finished;
+    } catch {
+      // Closed, or swiped again, before it had gone.
+      return;
+    }
+    settle();
+    show(button);
+    frame.animate({ transform: [away(step), 'none'] }, { duration: 260, easing: EASE });
+  };
+
+  /** The finger on the poster, and which way it has set off. Kept after it lifts, for the click that may follow. */
+  let pull: { id: number; x: number; y: number; at: number; axis?: 'x' | 'y'; done?: boolean } | null = null;
+
+  /** Short of a swipe, the poster goes back where it was. */
+  const springBack = () => {
+    const from = frame.style.transform;
+    settle();
+    if (from && !reducedMotion.matches) {
+      frame.animate({ transform: [from, 'none'] }, { duration: 200, easing: EASE });
+    }
+  };
+
+  dialog.addEventListener('pointerdown', (event) => {
+    if (!touch.matches || closing) return;
+    // A second finger is a pinch, and a zoomed poster is being panned.
+    if (!event.isPrimary || dialog.hasAttribute('data-zoomed')) {
+      if (pull && !pull.done) springBack();
+      pull = null;
+      return;
+    }
+    pull = { id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp };
+  });
+
+  dialog.addEventListener('pointermove', (event) => {
+    if (!pull || pull.done || closing || event.pointerId !== pull.id) return;
+    const dx = event.clientX - pull.x;
+    const dy = event.clientY - pull.y;
+    if (!pull.axis) {
+      if (Math.hypot(dx, dy) < 8) return;
+      pull.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      settle();
+    }
+    // Past the first poster or the last it drags, so the end can be felt.
+    const give = beside(dx < 0 ? 1 : -1) ? 1 : 0.25;
+    frame.style.transform =
+      pull.axis === 'x' ? `translateX(${dx * give}px)` : `translateY(${Math.max(0, dy)}px)`;
+  });
+
+  dialog.addEventListener('pointerup', (event) => {
+    if (!pull?.axis || pull.done || closing || event.pointerId !== pull.id) return;
+    pull.done = true;
+    // Only the way it set off counts, however it wandered after.
+    const swipe = swipeOf({
+      dx: pull.axis === 'x' ? event.clientX - pull.x : 0,
+      dy: pull.axis === 'y' ? event.clientY - pull.y : 0,
+      ms: event.timeStamp - pull.at,
+    });
+    if (swipe === 'close') return close();
+    const step = swipe === 'next' ? 1 : -1;
+    const button = swipe && beside(step);
+    if (button) turnTo(button, step);
+    else springBack();
+  });
+
+  dialog.addEventListener('pointercancel', () => {
+    if (pull && !pull.done) springBack();
+    pull = null;
+  });
+
+  const noteZoom = () => {
+    dialog.toggleAttribute('data-zoomed', (window.visualViewport?.scale ?? 1) > 1.01);
+  };
+
   dialog.querySelector('[data-poster-close]')?.addEventListener('click', close);
 
   // A click that lands on the dialog itself and not on anything in it is a
   // click on the backdrop, which closes it.
   dialog.addEventListener('click', (event) => {
-    if (event.target === dialog) close();
+    if (event.target === dialog && !pull?.axis) close();
   });
 
   // Esc closes it the same way, travelling home, rather than the browser's
@@ -273,6 +405,7 @@ export function initPosterModal(): void {
 
   dialog.addEventListener('close', () => {
     delete posters.dataset.open;
+    window.visualViewport?.removeEventListener('resize', noteZoom);
     letGo();
     progress.hidden = true;
   });

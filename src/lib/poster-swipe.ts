@@ -16,8 +16,14 @@ export function nearestPoster(centres: number[], { left, width, max }: Scroll): 
   return distances.indexOf(Math.min(...distances));
 }
 
-/** Whether a finger's travel was a swipe down to close: pulled far, or flicked. */
-export function isDismissal({ dx, dy, ms }: { dx: number; dy: number; ms: number }): boolean {
-  if (dy <= Math.abs(dx)) return false;
-  return dy > 100 || (dy > 30 && dy / Math.max(ms, 1) > 0.4);
+export type Swipe = 'close' | 'next' | 'previous';
+
+/** What a finger's travel over an open poster asked for, if it went far enough or was flicked. */
+export function swipeOf({ dx, dy, ms }: { dx: number; dy: number; ms: number }): Swipe | null {
+  const sideways = Math.abs(dx) >= Math.abs(dy);
+  const distance = sideways ? Math.abs(dx) : dy;
+  const meant = distance > 100 || (distance > 30 && distance / Math.max(ms, 1) > 0.4);
+  if (!meant) return null;
+  if (!sideways) return 'close';
+  return dx < 0 ? 'next' : 'previous';
 }

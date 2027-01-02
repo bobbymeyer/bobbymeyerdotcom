@@ -71,3 +71,44 @@
     grid-row: 4;
   }
 }
+
+/* A touch screen, the same query as `poster-modal.ts` asks. There is no
+   pointer to hold the strip still with, so it is swiped instead of drifting,
+   and nothing to hover, so its posters are in colour from the start. */
+@media (hover: none) and (pointer: coarse) {
+  .poster-carousel {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .poster-carousel::-webkit-scrollbar {
+    display: none;
+  }
+
+  .poster-carousel-track {
+    animation: none;
+  }
+
+  /* Each poster once: the repeats are only there for the drift. */
+  .poster-carousel-set[aria-hidden],
+  .poster-carousel-item.is-repeat {
+    display: none;
+  }
+
+  .poster-carousel-set {
+    align-items: center;
+    padding: 0 var(--page-inline);
+  }
+
+  /* 220px tall, and a wide poster no wider than leaves the next one showing. */
+  .poster-carousel-item {
+    height: min(220px, calc(80vw * var(--poster-h) / var(--poster-w)));
+    scroll-snap-align: center;
+  }
+
+  .poster-carousel .poster-open {
+    filter: none;
+  }
+}

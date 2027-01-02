@@ -1,7 +1,7 @@
 /** What a swipe on the posters means. Run with `npm test`. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isDismissal, nearestPoster } from './poster-swipe.ts';
+import { nearestPoster, swipeOf } from './poster-swipe.ts';
 
 const centres = [100, 300, 500, 700];
 
@@ -25,13 +25,19 @@ test('a strip that does not scroll looks at its centre', () => {
 });
 
 test('a long pull down or a quick flick down closes', () => {
-  assert.equal(isDismissal({ dx: 5, dy: 130, ms: 900 }), true);
-  assert.equal(isDismissal({ dx: 5, dy: 50, ms: 80 }), true);
+  assert.equal(swipeOf({ dx: 5, dy: 130, ms: 900 }), 'close');
+  assert.equal(swipeOf({ dx: 5, dy: 50, ms: 80 }), 'close');
 });
 
-test('a short slow pull, a sideways swipe and a swipe up do not', () => {
-  assert.equal(isDismissal({ dx: 0, dy: 50, ms: 600 }), false);
-  assert.equal(isDismissal({ dx: 200, dy: 130, ms: 300 }), false);
-  assert.equal(isDismissal({ dx: 0, dy: -200, ms: 100 }), false);
-  assert.equal(isDismissal({ dx: 0, dy: 8, ms: 5 }), false);
+test('a swipe left brings the next poster and a swipe right the one before', () => {
+  assert.equal(swipeOf({ dx: -130, dy: 20, ms: 900 }), 'next');
+  assert.equal(swipeOf({ dx: -50, dy: 5, ms: 80 }), 'next');
+  assert.equal(swipeOf({ dx: 130, dy: 60, ms: 900 }), 'previous');
+});
+
+test('a short slow pull, a swipe up and a tap do nothing', () => {
+  assert.equal(swipeOf({ dx: 0, dy: 50, ms: 600 }), null);
+  assert.equal(swipeOf({ dx: 50, dy: 0, ms: 600 }), null);
+  assert.equal(swipeOf({ dx: 0, dy: -200, ms: 100 }), null);
+  assert.equal(swipeOf({ dx: 3, dy: 8, ms: 5 }), null);
 });
